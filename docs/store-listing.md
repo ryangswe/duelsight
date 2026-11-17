@@ -90,7 +90,14 @@ hand:
    review (unless the release file says not to), and creates the Firefox version with its source
    archive and notes. If one store fails after the other succeeded, re-run the failed job: the
    store that already has the version is skipped.
-5. **After both are live**, a pull request records the dates in the table above and in
+5. **The archive**, as soon as the upload job has run. The run keeps the uploaded packages as its
+   `store-packages` artifact for 30 days, then deletes them, so the maintainer copies them to
+   their release archive, outside the repository:
+   `gh run download <run id> -R ryangswe/duelsight -n store-packages -D <empty folder>`. Check the
+   zips against the hashes in the run's build log (and the artifact's `hashes.json`), then keep
+   them with a `SHA256SUMS`, the privacy page and PRIVACY.md as released, and the release and
+   reviewer notes from `store/releases/<version>/`.
+6. **After both are live**, a pull request records the dates in the table above and in
    CHANGELOG.md.
 
 ## Package tab
