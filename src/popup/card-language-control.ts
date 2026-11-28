@@ -21,7 +21,11 @@ interface Area {
 
 /** A language's name in that language, capitalized for a list ("fr" → "Français"); the code in
  *  capitals when the browser has no name for it. */
+/** Names the browser gives too broadly: "zh" alone is "中文", and the zh file is Simplified Chinese. */
+const NAMES: Readonly<Record<string, string>> = { zh: "简体中文" };
+
 export function languageName(code: string): string {
+  if (Object.hasOwn(NAMES, code)) return NAMES[code]!;
   try {
     const name = new Intl.DisplayNames([code], { type: "language" }).of(code);
     if (name && name !== code) return name.charAt(0).toLocaleUpperCase(code) + name.slice(1);

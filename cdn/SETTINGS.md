@@ -318,6 +318,8 @@ is added on the CDN alone: its file, its `dataFiles` entry in `cdn.config.json` 
 | --- | --- | --- |
 | French | `detailsFr` | Checked against Konami's database on 24 cards (2026-10-29) |
 | German, Italian, Spanish, Portuguese | `detailsDe`, `detailsIt`, `detailsEs`, `detailsPt` | Checked against Konami's database on 24 cards (2026-10-29) |
+| Japanese | `detailsJa` | Not published: its words are not checked yet (`scripts/cjk-details.mjs`, `checked: null`) |
+| Simplified Chinese | `detailsZh` | Not published: its words are not checked yet; its texts are partly community translations (see below) |
 
 The check (2026-10-29): in each language, the names and texts of all 24 cards matched Konami's
 word for word, and so did every monster's type line, attribute and stats words. A spell's or a
@@ -341,6 +343,16 @@ on 13 of the 24 in each language.
   details file> --yugipedia <that folder> [--ygoprodeck <cardinfo JSON with language=<code>>]
   --catalog <the release's catalog.json> --out <folder outside the repository>`. It writes
   `data/details-<code>-<sha8>.json` and prints the `details<Lang>` entry.
+- **Japanese and Simplified Chinese** are built by `scripts/cjk-details.mjs` from other sources,
+  as Yugipedia's Japanese and Chinese coverage is thinner: Japanese from MyCard's ygopro-database
+  (`locales/ja-JP/cards.cdb`, the Japanese printed texts), Simplified Chinese from ygocdb
+  (`cards.zip`), whose texts are partly the community's translations where no Simplified Chinese
+  printing exists, so that file does not meet "never a fan translation" as it stands. A card is
+  found by its passcode, then its original card's (`printingOf`), then by its English name. The
+  same 24-card check and `checked` date apply. Made by `node scripts/cjk-details.mjs --lang ja
+  --details <the English details file> --ja-cdb <cards.cdb> --ygocdb <cards.zip> --catalog <the
+  release's catalog.json> --out <folder outside the repository>` (`--lang zh` needs no
+  `--ja-cdb`); it writes `data/details-<code>-<sha8>.json` and prints the `details<Lang>` entry.
 - **Key, serving and writing:** as the card details file (`dataFiles.details<Lang>` in
   `cdn.config.json`): `cardvision cdn publish --data-file <file> --config <file>` uploads it
   before `config.json`.

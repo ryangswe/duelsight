@@ -345,7 +345,8 @@ describe("popup", () => {
 
     it("names each language in its own language", () => {
       expect(["en", "fr", "de", "it", "es", "pt", "ja"].map(languageName)).toEqual(["English", "Français", "Deutsch", "Italiano", "Español", "Português", "日本語"]);
-      expect(languageName("zz")).toBe("ZZ");
+      expect(languageName("zh")).toBe("简体中文");
+    expect(languageName("zz")).toBe("ZZ");
       expect(languageOptions(["fr", "de"], "fr").map((o) => o.label)).toEqual(["Automatic (Français)", "English", "Deutsch", "Français"]);
     });
 
