@@ -17,6 +17,10 @@ follow in the cardvision toolkit's hover spec (`vendor/cardvision-browser/hover-
 
 ### For maintainers
 
+- `scripts/cjk-details.mjs` builds the card details files in Japanese (`detailsJa`) and Simplified
+  Chinese (`detailsZh`) in the shape of the other languages' files, from MyCard's ygopro-database
+  and ygocdb ([cdn/SETTINGS.md](cdn/SETTINGS.md#card-details-in-other-languages)). Neither is
+  published: their words are not checked yet. The card language menu names `zh` "简体中文".
 - The recognition runtime moves to cardvision 0.15.0, the final release of 0.15.0rc1. The vendored
   files are byte for byte rc1's, and the built extension does not change.
 - The CDN publishing tool moves to cardvision 0.15.0 (`cdn/requirements.txt`), and
