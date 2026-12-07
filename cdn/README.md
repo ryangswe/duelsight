@@ -178,6 +178,15 @@ $CDN cdn verify --env-file cdn/.env
 - A `config.json` that names a details file it is not published with (`publish --config`, or
   `publish-release --set-pointer`) is refused, dry run included, unless that file is already on the
   CDN with exactly those bytes; the refusal names the live config's entry.
+- A `config.json` that is behind the live one is refused by `publish --config` and
+  `publish-release --config`, dry run included: `publish` refuses a `release` block that differs
+  from the live one, and both refuse one that drops a live details entry (or changes it to a file
+  the run does not publish) or turns off a live `namesOnly: true`. A rollback passes
+  `--allow-settings-change "REASON"`, logged with what it lets through. A live `config.json` that
+  cannot be read (other than a 404) is refused too, unless the same override is passed. When the
+  run uploads other files before `config.json`, it reads the live file again just before it, and
+  does not write `config.json` (exit 1) if that changed meanwhile (not with
+  `--allow-settings-change`).
 - A page must be one of `pages` in `cdn.config.json` (`privacy.html`), an HTML document, with no
   script, event handler or `javascript:` link.
 - A failed image upload leaves it out of `art/index.json` (a re-run retries it) and blocks

@@ -48,7 +48,9 @@ with `cardvision refresh` for the checks and `cardvision cdn` for the host ([cdn
 6. **Publish.** Start from the live settings file: the repository's `cdn/config.json` is brought
    up to it in version pull requests (below), so it may be behind. Before publishing, copy the
    live one over it (`curl -o cdn/config.json <cdnBase>/config.json`) and leave the change
-   uncommitted. The new art (`cardvision cdn publish --catalog … --images …`), then the release:
+   uncommitted. The tool refuses a settings file that is behind the live one, dry runs included
+   (cardvision 0.16.0 and later). The new art (`cardvision cdn publish --catalog … --images …`),
+   then the release:
    `cardvision cdn publish-release --release <folder> --min-version 0.3.0 --data-file <file> --config
    cdn/config.json --set-pointer --verdict-r <VERDICT-R.json> --verdict-n <VERDICT-N.json>` (try it with
    `--dry-run` before). The two verdicts are step 3's files: each must be a PASS of its own gate, not a
@@ -68,7 +70,13 @@ with `cardvision refresh` for the checks and `cardvision cdn` for the host ([cdn
    applies once the owner has published the opening two pointer moves.
 7. **Confirm** after about an hour (`cardvision cdn verify-release-live`; a hover on a new card). The hover can
    also be done headlessly on the local test page: `node test/smoke/remote-smoke.mjs --live --expect-id <id>`
-   (its header says how). Rolling back is publishing the previous `release` block, or removing it.
+   (its header says how). Rolling back is publishing the previous `release` block, or removing it:
+   start from the live settings file and change `release` and nothing else, so no language's
+   details entry is dropped, then `cardvision cdn publish --env-file cdn/.env --config <file>
+   --allow-settings-change "roll back to <id>: <why>"`, with `--catalog <that release's
+   catalog.json>` while the settings point at the tooltip pictures, and `--dry-run` before. Without
+   `--allow-settings-change` the tool refuses a `release` block that differs from the live one.
+   Then `cardvision cdn verify-release-live --env-file cdn/.env --expect-id <id>`.
 
 The next store release bundles the release the pointer names then, so fresh installs download
 nothing. Installs older than 0.3.0, and zip installs that never update, keep the cards of their

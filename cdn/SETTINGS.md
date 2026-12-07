@@ -265,9 +265,11 @@ compressed (the bank and catalog are most of a card-only update).
 6. **Pointer:** the `release` block is computed from what was verified (`--set-pointer` writes it
    into the config file), and `config.json` is uploaded last.
 
-`cardvision cdn publish --config F` refuses a `release` that does not verify live, so a pointer only ever
-moves to a verified folder, a rollback included. `cardvision cdn verify-release-live` checks the live
-pointer at any time.
+`cardvision cdn publish --config F` refuses a `release` that does not verify live, so a pointer moves
+to a verified folder and nowhere else, a rollback included. A rollback also takes
+`--allow-settings-change "REASON"` (cardvision 0.16.0 and later), since the tool refuses a
+`release` that differs from the live one without it. `cardvision cdn verify-release-live` checks
+the live pointer at any time.
 
 ### What the pins do not guard against
 
