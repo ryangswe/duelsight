@@ -359,6 +359,8 @@ describe("popup", () => {
         ["fr", "Français"],
         ["it", "Italiano"],
         ["pt", "Português"],
+        ["ko", "한국어"],
+        ["ja", "日本語"],
       ]);
       expect(menu().value).toBe("auto");
       expect(menu().disabled).toBe(false);

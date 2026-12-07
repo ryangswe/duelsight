@@ -4,7 +4,7 @@
 // on "Automatic", the browser's. A new language needs only its file and its settings entry.
 //
 // Automatic: the browser's preferred languages in order, base subtag only ("fr-CA" → "fr"); the
-// first that is English or has a file wins, and English when none does. So ["ja", "fr"] gives
+// first that is English or has a file wins, and English when none does. So ["nl", "fr"] gives
 // French, and ["en-US", "fr"] English. Chrome and Firefox give the same list (navigator.languages).
 // A chosen language the settings no longer offer is treated as Automatic.
 

@@ -60,13 +60,13 @@ name, and the picture takes that card's place as soon as it has loaded. On a new
 details take a moment to load, and pictures show alone until then. Pausing works too, on recorded
 videos and on live streams.
 
-The details can be in English, French, German, Italian, Spanish or Portuguese: choose one with
-**Card language** in the popup (below). In a language other than English, the panel shows the
-card's official name in that language (with the English name under it), type line and text; a
-card with no official text in that language yet shows its English text.
+The details can be in English, French, German, Italian, Spanish, Portuguese, Japanese or Korean:
+choose one with **Card language** in the popup (below). In a language other than English, the
+panel shows the card's official name in that language (with the English name under it), type line
+and text; a card with no official text in that language yet shows its English text.
 
 **Automatic**, the default, follows your browser's languages: the panel uses the earliest one in
-your browser's list that DuelSight has, and English when it has none of them. With Japanese then
+your browser's list that DuelSight has, and English when it has none of them. With Dutch then
 French, for example, it shows French.
 
 ## The toolbar popup
