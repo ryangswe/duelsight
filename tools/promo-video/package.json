@@ -22,5 +22,8 @@
     "@types/react": "19.3.0",
     "puppeteer-core": "25.16.0",
     "typescript": "5.5.4"
+  },
+  "overrides": {
+    "ws": "8.23.1"
   }
 }
