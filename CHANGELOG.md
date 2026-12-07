@@ -6,6 +6,15 @@ What changes for viewers in each version of DuelSight, and why. Store dates are 
 follow in the cardvision toolkit's hover spec (`vendor/cardvision-browser/hover-spec.json`, and
 `docs/hover-spec.md` in the toolkit's repository).
 
+## [Unreleased]
+
+### For maintainers
+
+- The CDN publishing tool moves to cardvision 0.16.0 (`cdn/requirements.txt`), which refuses a
+  settings file that is behind the live one, dry runs included. A rollback now passes
+  `--allow-settings-change "REASON"` ([MAINTAINING.md](MAINTAINING.md), step 7). The vendored
+  browser runtime stays on 0.15.0: its source did not change.
+
 ## [0.9.1] - 2026-12-07
 
 The recognition runtime moves to cardvision 0.15.0, the final release of 0.15.0rc1, and the card
