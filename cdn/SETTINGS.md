@@ -38,7 +38,7 @@ file that `cardvision cdn` accepts can still have parts the extension drops.
 | `primary` | source object or `null` | Our own CDN. **Required** (`null` is a value). `null` skips it (e.g. after a complaint), leaving the fallbacks. |
 | `fallbacks` | array of source objects | Tried in order after `primary` fails or is `null`. May be empty. |
 | `details` | object, optional | The card details file for the tooltip's details panel (see "The card details file"). `{ "path": "data/details-<sha8>.json", "sha256": "<64 hex digits>" }`: `path` is relative to this file's address (so on the same host), a clean relative path to a `.json` file (no leading `/`, no `.` or `..` segment); `sha256` is the file's SHA-256 in lowercase hex. Absent or `null`: no details panel, pictures alone, and a copy the extension kept is deleted. Malformed: ignored, the rest of the file still used. It does not bump `schemaVersion`; an older extension ignores it. |
-| `details<Lang>` | object, optional | The card details file in another language (see "Card details in other languages"): `detailsFr` for French, `detailsDe` for German, `detailsIt`, `detailsEs`, `detailsPt`; the key is `details` and the language code with a capital first letter. Loaded when it is the card language in effect (chosen in the popup, or on Automatic from the browser's languages). The same shape and rules as `details`. Used only while `details` is named too; absent, `null` or malformed: those installs get the English file, and the popup does not list the language. A new language needs no new extension version (0.5.0 and later read any such key). An older extension ignores them. They do not bump `schemaVersion`. |
+| `details<Lang>` | object, optional | The card details file in another language (see "Card details in other languages"): `detailsFr` for French, `detailsDe` for German, `detailsIt`, `detailsEs`, `detailsPt`, `detailsJa`, `detailsKo`; the key is `details` and the language code with a capital first letter. Loaded when it is the card language in effect (chosen in the popup, or on Automatic from the browser's languages). The same shape and rules as `details`. Used only while `details` is named too; absent, `null` or malformed: those installs get the English file, and the popup does not list the language. A new language needs no new extension version (0.5.0 and later read any such key). An older extension ignores them. They do not bump `schemaVersion`. |
 | `release` | object, optional | The card-recognition release installs run instead of their bundled one; see "The release pointer". Absent, `null` or malformed: the bundled release (a malformed one never makes the file unusable). It does not bump `schemaVersion`; an older extension ignores it. |
 | `update` | object, optional | For installs that never update by themselves (an unpacked folder from a release zip). `{ "latest": "x.y.z", "url": "https://…" }`: when the running extension's version is lower than `latest`, the popup shows one dismissible "New version available" line linking to `url`. Dismissed per version; a later `latest` shows it again. `latest` must be three dot-separated integers, and `url` must be the project's releases page or an address below it (`https://github.com/ryangswe/duelsight/releases`, `…/releases/…`). Absent, `null` or malformed: the field is ignored and the rest of the file is still used. It does not bump `schemaVersion`. |
 
@@ -318,6 +318,7 @@ is added on the CDN alone: its file, its `dataFiles` entry in `cdn.config.json` 
 | --- | --- | --- |
 | French | `detailsFr` | Checked against Konami's database on 24 cards (2026-10-29) |
 | German, Italian, Spanish, Portuguese | `detailsDe`, `detailsIt`, `detailsEs`, `detailsPt` | Checked against Konami's database on 24 cards (2026-10-29) |
+| Japanese, Korean | `detailsJa`, `detailsKo` | Checked against Konami's database on 24 cards (2026-12-07) |
 
 The check (2026-10-29): in each language, the names and texts of all 24 cards matched Konami's
 word for word, and so did every monster's type line, attribute and stats words. A spell's or a
@@ -325,10 +326,21 @@ trap's type line is Konami's term ("Magie Normale"); the database shows the icon
 by side instead ("Normale Magie"), which is not a printed line. YGOPRODeck, the fallback, matched
 on 13 of the 24 in each language.
 
+The check of Japanese and Korean (2026-12-07, 24 other cards: 20 across card kinds and years, 4
+from 2025 on): every monster's type line and attribute, every spell's and trap's type and the
+stats line's words matched Konami's database in both languages. Japanese names and texts matched
+on all 24, where Konami's database writes Latin letters and some signs half-width ("EX", "D-HERO")
+and Yugipedia, like the printed cards, full-width ("ＥＸ", "Ｄ－ＨＥＲＯ"). Korean names matched
+on 23 and texts on 20: Yugipedia's Korean differs from Konami's on one name (a typo) and four
+texts (an effect numbered ③ where Konami has ④, two missing words, one different ending).
+
 - **Its sources:** Yugipedia's names and texts (official printed texts; CC BY-SA 4.0, so the file
   carries an `attribution` and is offered under that license), else YGOPRODeck's when it has no
-  English phrase in it (YGOPRODeck has no Spanish), else English. Type lines, attributes and
-  labels use Konami's terms for the language (`scripts/localized-terms.mjs`). Never a fan
+  English phrase in it (YGOPRODeck has no Spanish, Japanese or Korean), else English. Type
+  lines, attributes and labels use Konami's terms for the language
+  (`scripts/localized-terms.mjs`). Japanese names and texts keep the base text of Yugipedia's
+  reading aids (`<ruby>`) and drop the small reading, and Japanese and Korean type lines join
+  their parts with "／" ("魔法使い族／融合／効果"), as Konami's database prints them. Never a fan
   translation: a card with no official text in the language stays English.
 - **Before a language's first file is published:** compare 24 cards (20 across card kinds and
   years, 4 recent) with Konami's database in that language: name, text, type line and the stats
