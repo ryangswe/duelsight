@@ -35,8 +35,8 @@ with `cardvision refresh` for the checks and `cardvision cdn` for the host ([cdn
    --catalog <release folder>/catalog.json --out <folder>`. It prints the file's versioned name and
    the `details` entry for `cdn/config.json` (step 6 writes both entries with `--set-pointer`). Card
    text is the rights holder's: the file is never committed or packaged.
-   Then each other language's file from it (French, German, Italian, Spanish and Portuguese;
-   Japanese and Korean once checked, cdn/SETTINGS.md "Card details in other languages"): fetch
+   Then each other language's file from it (French, German, Italian, Spanish, Portuguese,
+   Japanese and Korean, cdn/SETTINGS.md "Card details in other languages"): fetch
    Yugipedia's texts when the last fetch is 30 days old or more (`node scripts/yugipedia-fetch.mjs
    --lang <code> --out <folder>`; it refuses sooner and stops at any error or block, never
    retrying around one), take YGOPRODeck's list for the language where it has one

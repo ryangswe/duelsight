@@ -154,9 +154,8 @@ describe("the terms tables", () => {
   it("mark a language usable only once checked against Konami's database", () => {
     expect(fr.checked).toMatch(/^\d{4}-\d{2}-\d{2}$/);
     expect(TERMS.de.yugipedia).toEqual({ name: "German name", lore: "German lore", pendulum: "German Pendulum Effect" });
-    // Japanese and Korean are not checked yet: the builder makes only drafts of them.
-    expect(TERMS.ja.checked).toBeNull();
-    expect(TERMS.ko.checked).toBeNull();
+    expect(TERMS.ja.checked).toBe("2026-12-07");
+    expect(TERMS.ko.checked).toBe("2026-12-07");
     expect(TERMS.ja.yugipedia).toEqual({ name: "Japanese name", lore: "Japanese lore", pendulum: "Japanese Pendulum Effect" });
   });
 
