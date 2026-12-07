@@ -20,6 +20,9 @@ file) and `out/`.
 Remotion has its own license: free for individuals and small teams, a company license for larger
 companies (https://www.remotion.dev/license). It is not a dependency of the extension.
 
+`package.json` overrides `ws` to 8.23.1, a security fix: `@remotion/renderer` pins 8.21.0
+exactly. Remove the override once a Remotion update pins 8.23.0 or later.
+
 ## Re-render the posted reel
 
 From this folder, with Node.js 22 or later and `ffmpeg`:
