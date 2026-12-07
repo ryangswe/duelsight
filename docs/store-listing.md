@@ -26,8 +26,9 @@ they change.
 | 0.7.0 | release `387bdfb29b4b050f` bundled; the Card language menu in the popup; the tooltip keeps its picture through a settings refresh and retries a details file that failed; runtime cardvision 0.6.0rc2 (unchanged) | Public | Chrome: submitted 2026-11-09, live 2026-11-09, replaced by 0.8.0; Firefox: submitted 2026-11-09, public 2026-11-09, replaced by 0.8.0 |
 | 0.8.0 | release `862aec0f937da326` bundled (the 2026-11-10 card update `f3ed25290dde66e9`, converted to a binary bank); a card lying at an angle is outlined and hovered along its own edges; analysis paced from what it costs on the computer, so a slower computer is not kept busy; a card stays while the pointer rests on it, even after a player moves it, with a popup switch to turn that off ("Keep the card I'm pointing at"); card recognition and the tooltip load when a video plays, and the model is freed after 10 minutes without pointing at the video; runtime cardvision 0.13.0 (toolkit e4d7343) | Public | Chrome: submitted 2026-11-12, live 2026-11-13, replaced by 0.8.1; Firefox: submitted 2026-11-12, public 2026-11-12, replaced by 0.8.1. The live settings' release pointer moved from `f3ed25290dde66e9` to `862aec0f937da326` on 2026-11-13 |
 | 0.8.1 | release `862aec0f937da326` bundled; runtime cardvision 0.14.0rc2 (toolkit 5ef332a): card checks timed to keep an answer on screen, one picture when card recognition finishes loading late under a resting pointer (PRIVACY.md), a page's made-up "playing" ignored, turning hovers on in a background tab waits for the front after an idle unload ([CHANGELOG.md](../CHANGELOG.md)) | Public | Chrome: submitted 2026-11-13, live 2026-11-13, replaced by 0.8.2; Firefox: submitted 2026-11-13, public 2026-11-13, replaced by 0.8.2 |
-| 0.8.2 | release `862aec0f937da326` bundled; runtime cardvision 0.14.1 (toolkit b858925): card hovers start on when their switch cannot be read; the card under a resting pointer named when card recognition starts late, one picture (PRIVACY.md) | Public | Chrome: submitted 2026-11-16, live 2026-11-16; Firefox: submitted 2026-11-16, public 2026-11-16 |
-| 0.9.0 | release `862aec0f937da326` bundled; runtime cardvision 0.15.0rc1 (toolkit 48428bb): card hovers on the toolkit's shared hover host (a background tab loads when it comes to the front; [HOVER-DEVIATIONS.md](../HOVER-DEVIATIONS.md)); the pictures of the cards named on the video downloaded ahead of the pointer, at most 60 per load (PRIVACY.md) | Public | Chrome: not yet submitted; Firefox: not yet submitted |
+| 0.8.2 | release `862aec0f937da326` bundled; runtime cardvision 0.14.1 (toolkit b858925): card hovers start on when their switch cannot be read; the card under a resting pointer named when card recognition starts late, one picture (PRIVACY.md) | Public | Chrome: submitted 2026-11-16, live 2026-11-16, replaced by 0.9.0; Firefox: submitted 2026-11-16, public 2026-11-16, replaced by 0.9.0 |
+| 0.9.0 | release `862aec0f937da326` bundled; runtime cardvision 0.15.0rc1 (toolkit 48428bb): card hovers on the toolkit's shared hover host (a background tab loads when it comes to the front; [HOVER-DEVIATIONS.md](../HOVER-DEVIATIONS.md)); the pictures of the cards named on the video downloaded ahead of the pointer, at most 60 per load (PRIVACY.md) | Public | Chrome: submitted 2026-11-17, live 2026-11-17; Firefox: submitted 2026-11-17, public 2026-11-17 |
+| 0.9.1 | release `862aec0f937da326` bundled; runtime cardvision 0.15.0 (toolkit e1bf3c7); built-in settings: card details in Japanese and Korean, the release pointer at `bba56d8240132d3f` (2026-12-06 card update) and the 640 px tooltip pictures, with the full art as the fallback; the pictures downloaded ahead skip a source the tooltip has given up on; listing text names seven card languages | Public | Chrome: not yet submitted; Firefox: not yet submitted |
 
 Update this table with each submission (date submitted, date approved, store item ID). Chrome's item is
 `okngcckiafmekbmdgoakggfbicgoagnc`; Firefox's add-on is `duelsight@duelsight.com`
@@ -44,7 +45,9 @@ hand:
    `store/releases/<version>.json` with its Firefox notes beside it in `store/releases/<version>/`
    (the release notes for viewers, and the notes to Mozilla's reviewers). It also adds the version's
    row to `cdn/RUNTIMES.json` (`npm run store:build` refuses a version without one), and the opening
-   line of `release-legal/NOTICE` names the bundled card release (the build refuses otherwise). In
+   line of `release-legal/NOTICE` names the bundled card release (the build refuses otherwise). It
+   copies the live settings file (`<cdnBase>/config.json`) into `cdn/config.json`, the settings
+   built into the extension, which no other pull request updates after a publish. In
    the release file:
    - `before` lists the privacy page with its sha256 when PRIVACY.md changed, so nothing uploads
      until that page is live;
@@ -90,7 +93,15 @@ hand:
    review (unless the release file says not to), and creates the Firefox version with its source
    archive and notes. If one store fails after the other succeeded, re-run the failed job: the
    store that already has the version is skipped.
-5. **After both are live**, a pull request records the dates in the table above and in
+5. **The archive**, as soon as the upload job has run. The run keeps the uploaded packages as its
+   `store-packages` artifact for 30 days, then deletes them, so the maintainer copies them to
+   their release archive, outside the repository:
+   `gh run download <run id> -R ryangswe/duelsight -n store-packages -D <empty folder>`, where
+   `<run id>` is the run whose upload job sent the packages. Check the
+   zips against the hashes in the run's build log (and the artifact's `hashes.json`), then keep
+   them with a `SHA256SUMS`, the privacy page and PRIVACY.md as released, and the release and
+   reviewer notes from `store/releases/<version>/`.
+6. **After both are live**, a pull request records the dates in the table above and in
    CHANGELOG.md.
 
 ## Package tab

@@ -1,0 +1,10 @@
+{
+  "version": "0.9.1",
+  "chrome": { "submit": "upload-only", "publish": "default" },
+  "firefox": {
+    "releaseNotes": { "en-US": "0.9.1/amo-release-notes.en-US.md" },
+    "approvalNotes": "0.9.1/amo-approval-notes.md"
+  },
+  "permissionsChanged": false,
+  "before": []
+}

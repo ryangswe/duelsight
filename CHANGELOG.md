@@ -6,7 +6,20 @@ What changes for viewers in each version of DuelSight, and why. Store dates are 
 follow in the cardvision toolkit's hover spec (`vendor/cardvision-browser/hover-spec.json`, and
 `docs/hover-spec.md` in the toolkit's repository).
 
-## [Unreleased]
+## [0.9.1] - unreleased
+
+The recognition runtime moves to cardvision 0.15.0, the final release of 0.15.0rc1, and the card
+details come in Japanese and Korean. Same bundled cards (`862aec0f937da326`). The built-in
+settings (`cdn/config.json`) are the published ones of 2026-12-07: they point at the card update
+of 2026-12-06 (`bba56d8240132d3f`, 29 official names) and at the 640 px tooltip pictures, with the full art as the fallback.
+
+### Added
+
+- **Card details in Japanese and Korean**, with the official card names and texts where they exist
+  (English otherwise): choose 日本語 or 한국어 in the popup's Card language list, or leave it on
+  Automatic with a browser set to Japanese or Korean. Copies already installed got the two
+  languages through the settings file on 2026-12-07; this version has them in its built-in
+  settings from the first run.
 
 ### Fixed
 
@@ -47,7 +60,7 @@ follow in the cardvision toolkit's hover spec (`vendor/cardvision-browser/hover-
   same job for 15 to 18 minutes in 7 of 21 runs (riftsight-vision #174). Each install step has a
   5-minute limit.
 
-## [0.9.0] - unreleased
+## [0.9.0] - 2026-11-17
 
 Card hovers run on the cardvision toolkit's shared hover host (experimental, cardvision 0.15.0rc1),
 the same code Kenbunshoku runs. DuelSight keeps its own tooltip and card details.
