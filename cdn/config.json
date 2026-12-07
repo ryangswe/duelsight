@@ -36,6 +36,14 @@
     "path": "data/details-pt-ec841e23.json",
     "sha256": "ec841e235e4bb98541d60a2a604ace7cb0539a17e8878ce63ba2520626acab87"
   },
+  "detailsJa": {
+    "path": "data/details-ja-130fd9c4.json",
+    "sha256": "130fd9c47a737e4946d361aad7f2bbedc75fc96cf26202bc82b5e43d0523b0d5"
+  },
+  "detailsKo": {
+    "path": "data/details-ko-81bb3960.json",
+    "sha256": "81bb3960d18ec52a051913db731aa9f1ba6e2a7caaf8bb6db9e90b758d728630"
+  },
   "release": {
     "id": "bba56d8240132d3f",
     "path": "vision/releases/bba56d8240132d3f/release.json",
