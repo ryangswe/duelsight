@@ -45,7 +45,9 @@ hand:
    `store/releases/<version>.json` with its Firefox notes beside it in `store/releases/<version>/`
    (the release notes for viewers, and the notes to Mozilla's reviewers). It also adds the version's
    row to `cdn/RUNTIMES.json` (`npm run store:build` refuses a version without one), and the opening
-   line of `release-legal/NOTICE` names the bundled card release (the build refuses otherwise). In
+   line of `release-legal/NOTICE` names the bundled card release (the build refuses otherwise). It
+   copies the live settings file (`<cdnBase>/config.json`) into `cdn/config.json`, the settings
+   built into the extension, which no other pull request updates after a publish. In
    the release file:
    - `before` lists the privacy page with its sha256 when PRIVACY.md changed, so nothing uploads
      until that page is live;

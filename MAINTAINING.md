@@ -45,7 +45,10 @@ with `cardvision refresh` for the checks and `cardvision cdn` for the host ([cdn
    <folder>`. It prints how many cards have text from each source and the `details<Lang>` entry.
    New cards without an official text yet show English until a later refresh. Read a few new
    cards against Konami's database in each language before publishing.
-6. **Publish.** The new art (`cardvision cdn publish --catalog … --images …`), then the release:
+6. **Publish.** Start from the live settings file: the repository's `cdn/config.json` is brought
+   up to it in version pull requests (below), so it may be behind. Before publishing, copy the
+   live one over it (`curl -o cdn/config.json <cdnBase>/config.json`) and leave the change
+   uncommitted. The new art (`cardvision cdn publish --catalog … --images …`), then the release:
    `cardvision cdn publish-release --release <folder> --min-version 0.3.0 --data-file <file> --config
    cdn/config.json --set-pointer --verdict-r <VERDICT-R.json> --verdict-n <VERDICT-N.json>` (try it with
    `--dry-run` before). The two verdicts are step 3's files: each must be a PASS of its own gate, not a
@@ -57,8 +60,9 @@ with `cardvision refresh` for the checks and `cardvision cdn` for the host ([cdn
    check has still been run and its verdict kept. It uploads the release folder, verifies it
    live, publishes the details file, and moves the pointer in `config.json` last. Publish each
    language's file with `cardvision cdn publish --data-file <file> --config cdn/config.json` (and
-   `--catalog`, as above) after setting its `details<Lang>` entry. Commit the changed
-   `cdn/config.json` (as a pull request: `main` is protected). Publishing needs the CDN account's
+   `--catalog`, as above) after setting its `details<Lang>` entry. No pull request follows a
+   publish: installed copies read the live file, and the next version pull request copies it into
+   `cdn/config.json`, the settings built into the extension. Publishing needs the CDN account's
    token: it is the owner's step, or the
    maintainer's under a standing permission the owner gave for updates that add cards and nothing else, which
    applies once the owner has published the opening two pointer moves.
