@@ -9,7 +9,9 @@ follow in the cardvision toolkit's hover spec (`vendor/cardvision-browser/hover-
 ## [0.9.1] - unreleased
 
 The recognition runtime moves to cardvision 0.15.0, the final release of 0.15.0rc1, and the card
-details come in Japanese and Korean. Same bundled cards (`862aec0f937da326`).
+details come in Japanese and Korean. Same bundled cards (`862aec0f937da326`). The built-in
+settings (`cdn/config.json`) are the published ones of 2026-12-07: they point at the card update
+of 2026-12-06 (`bba56d8240132d3f`, 29 official names) and at the 640 px tooltip pictures, with the full art as the fallback.
 
 ### Added
 
