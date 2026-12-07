@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
-// Build the card details file in another language (French, German, Italian, Spanish, Portuguese)
-// for the tooltip's details panel, from the English details file, into a folder OUTSIDE this
+// Build the card details file in another language (French, German, Italian, Spanish, Portuguese;
+// Japanese and Korean as drafts until checked) for the tooltip's details panel, from the English details file, into a folder OUTSIDE this
 // repository:
 //
 //   node scripts/localized-details.mjs --lang fr --details <English details-<sha8>.json> \
@@ -15,8 +15,8 @@
 //     phrase in it, else the English text;
 //   - the name, in `names`: Yugipedia's, else YGOPRODeck's, else none (the tooltip shows the
 //     English name);
-// plus the stats line's words (`labels`). YGOPRODeck has no Spanish list, so --ygoprodeck is
-// optional. Only official texts are used: both sources record printed (or Konami database) text,
+// plus the stats line's words (`labels`). YGOPRODeck has no Spanish, Japanese or Korean list, so
+// --ygoprodeck is optional, and refused for Japanese and Korean, whose credit does not name it. Only official texts are used: both sources record printed (or Konami database) text,
 // and a card with no official text in the language has none in either, so it stays English. Never
 // a fan translation. No card is compared with Konami's database here: the sources were checked on
 // a 24-card sample per language, and a language's words must be checked before it is built
@@ -40,10 +40,14 @@ import { TERMS } from "./localized-terms.mjs";
 /** The panel accepts at most this much text (src/details/details.ts MAX_TEXT). */
 const MAX_TEXT = 4000;
 
+/** The languages built without a YGOPRODeck list (it has none in them), whose credit leaves it out. */
+const NO_YGOPRODECK = new Set(["ja", "ko"]);
+
 /** The credit each file carries: Yugipedia's text is CC BY-SA 4.0. */
 export function attribution(lang) {
-  const language = { fr: "French", de: "German", it: "Italian", es: "Spanish", pt: "Portuguese" }[lang] ?? lang;
-  return `${language} card names and texts: Yugipedia (https://yugipedia.com), CC BY-SA 4.0 (https://creativecommons.org/licenses/by-sa/4.0/), with wiki markup removed; a few from YGOPRODeck (https://ygoprodeck.com). Type lines and attributes worded with Konami's terms. This file is offered under CC BY-SA 4.0. Yu-Gi-Oh! card names and texts belong to Konami.`;
+  const language = { fr: "French", de: "German", it: "Italian", es: "Spanish", pt: "Portuguese", ja: "Japanese", ko: "Korean" }[lang] ?? lang;
+  const ygoprodeck = NO_YGOPRODECK.has(lang) ? "" : "; a few from YGOPRODeck (https://ygoprodeck.com)";
+  return `${language} card names and texts: Yugipedia (https://yugipedia.com), CC BY-SA 4.0 (https://creativecommons.org/licenses/by-sa/4.0/), with wiki markup removed${ygoprodeck}. Type lines and attributes worded with Konami's terms. This file is offered under CC BY-SA 4.0. Yu-Gi-Oh! card names and texts belong to Konami.`;
 }
 
 /** Phrases that only English card text has: a "French" row with one of them is not French. */
@@ -52,10 +56,15 @@ const ENGLISH = /\b(You can|your opponent|this card|Special Summon|Monster Effec
 const ENTITIES = { amp: "&", quot: '"', apos: "'", lt: "<", gt: ">", nbsp: " " };
 
 /** Yugipedia's wiki markup to plain text: links to their label, no italics or bold, line breaks
- *  as new lines, "●" bullets as Konami prints them. Null when markup is left that it cannot read. */
+ *  as new lines, "●" bullets as Konami prints them, and Japanese reading aids (`<ruby>`) as their
+ *  base text alone, as a card prints it under the small reading. Null when markup is left that it
+ *  cannot read. */
 export function wikiToText(value) {
   if (typeof value !== "string") return null;
   let s = value
+    .replace(/<ruby\b[^>]*>([\s\S]*?)<\/ruby>/gi, (_, inner) =>
+      inner.replace(/<rt\b[^>]*>[\s\S]*?<\/rt>|<rp\b[^>]*>[\s\S]*?<\/rp>/gi, "").replace(/<\/?rb\b[^>]*>/gi, ""),
+    )
     .replace(/\[\[(?:[^\]|]*\|)?([^\]|]*)\]\]/g, "$1")
     .replace(/'{2,}/g, "")
     .replace(/<br\s*\/?>/gi, "\n")
@@ -77,7 +86,7 @@ export function localType(row, terms) {
   const [frame, , type] = row;
   if (frame === "spell" || frame === "trap") return terms.spellTrap[type] ?? null;
   const parts = type.split(" / ").map((p) => terms.monsterParts[p]);
-  return parts.every((p) => typeof p === "string") ? parts.join(" / ") : null;
+  return parts.every((p) => typeof p === "string") ? parts.join(terms.separator ?? " / ") : null;
 }
 
 /** Yugipedia's cards from the fetched pages: password → { name, lore, pendulum } (raw markup). */
@@ -144,6 +153,7 @@ export function buildLocalized({ lang, english, yugipedia, ygoprodeck, catalog }
   if (!terms) throw new Error(`no terms for language ${lang}`);
   if (!english || english.schemaVersion !== 1 || typeof english.cards !== "object") throw new Error("--details: expected an English details file (schemaVersion 1)");
   const list = Array.isArray(ygoprodeck) ? ygoprodeck : Array.isArray(ygoprodeck?.data) ? ygoprodeck.data : [];
+  if (NO_YGOPRODECK.has(lang) && list.length > 0) throw new Error(`--ygoprodeck: ${lang} is built from Yugipedia alone; its credit does not name YGOPRODeck`);
   const ygo = new Map();
   for (const card of list) {
     if (!card || card.id === undefined) continue;

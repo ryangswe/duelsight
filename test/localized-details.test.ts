@@ -63,6 +63,11 @@ describe("wikiToText", () => {
     expect(wikiToText("[[Monstre]] seul")).toBe("Monstre seul");
   });
 
+  it("keeps a Japanese reading aid's base text alone, as a card prints it", () => {
+    expect(wikiToText('<ruby lang="ja"><rb>試験</rb><rp>（</rp><rt>しけん</rt><rp>）</rp></ruby>の行。<br />二行目。')).toBe("試験の行。\n二行目。");
+    expect(wikiToText("<ruby>甲<rt>こう</rt></ruby>と<RUBY><RB>乙</RB><RP>(</RP><RT>おつ</RT><RP>)</RP></RUBY>")).toBe("甲と乙");
+  });
+
   it("gives null for markup it cannot read, and for nothing", () => {
     expect(wikiToText("{{Unknown template}}")).toBeNull();
     expect(wikiToText("<span>x</span>")).toBeNull();
@@ -125,6 +130,7 @@ describe("buildLocalized (French)", () => {
   it("is a file the tooltip reads, credited and named by language", () => {
     const { file } = build();
     expect(file.attribution).toMatch(/Yugipedia.*CC BY-SA 4\.0/);
+    expect(file.attribution).toMatch(/a few from YGOPRODeck/);
     const table = parseDetailsFile(JSON.parse(JSON.stringify(file)))!;
     expect(table.lang).toBe("fr");
     expect(localName(table, "30000002")).toBe("Deux de Test");
@@ -135,7 +141,7 @@ describe("buildLocalized (French)", () => {
 
 describe("the terms tables", () => {
   it("give every language the same terms as French, and the stats line's words", () => {
-    for (const lang of ["de", "it", "es", "pt"]) {
+    for (const lang of ["de", "it", "es", "pt", "ja", "ko"]) {
       const t = TERMS[lang];
       expect(Object.keys(t.monsterParts).sort(), lang).toEqual(Object.keys(fr.monsterParts).sort());
       expect(Object.keys(t.spellTrap).sort(), lang).toEqual(Object.keys(fr.spellTrap).sort());
@@ -148,6 +154,10 @@ describe("the terms tables", () => {
   it("mark a language usable only once checked against Konami's database", () => {
     expect(fr.checked).toMatch(/^\d{4}-\d{2}-\d{2}$/);
     expect(TERMS.de.yugipedia).toEqual({ name: "German name", lore: "German lore", pendulum: "German Pendulum Effect" });
+    // Japanese and Korean are not checked yet: the builder makes only drafts of them.
+    expect(TERMS.ja.checked).toBeNull();
+    expect(TERMS.ko.checked).toBeNull();
+    expect(TERMS.ja.yugipedia).toEqual({ name: "Japanese name", lore: "Japanese lore", pendulum: "Japanese Pendulum Effect" });
   });
 
   it("put the language's labels in its file, which the tooltip reads", () => {
@@ -159,6 +169,41 @@ describe("the terms tables", () => {
     expect(detailsFor(table, "30000002")!.type).toBe("Drache / Pendel / Effekt");
     // No source had German for any card: every text stays English.
     expect(detailsFor(table, "30000001")!.text).toBe("Invented English line.");
+  });
+});
+
+describe("buildLocalized (Japanese and Korean)", () => {
+  const ASK_JA = {
+    query: {
+      results: {
+        "Fixture One": { printouts: { Password: ["30000001"], "Japanese name": ['<ruby lang="ja"><rb>試験</rb><rp>（</rp><rt>しけん</rt><rp>）</rp></ruby>の一'], "Japanese lore": ["架空の一行目。<br />架空の二行目。"], "Japanese Pendulum Effect": [] } },
+      },
+    },
+  };
+
+  it("words a Japanese type line with \"／\" and its stats line in Japanese, from Yugipedia alone", () => {
+    const { file, report } = buildLocalized({ lang: "ja", english: ENGLISH, yugipedia: cardsFromAsk(ASK_JA, TERMS.ja), ygoprodeck: [], catalog: { cards: [] } });
+    expect(file.names["30000001"]).toBe("試験の一");
+    expect(file.cards["30000001"][1]).toBe("架空の一行目。\n架空の二行目。");
+    expect(report.text.yugipedia).toBe(1);
+    const table = parseDetailsFile(JSON.parse(JSON.stringify(file)))!;
+    expect(detailsFor(table, "30000001")!.type).toBe("魔法使い族／融合／効果");
+    expect(detailsFor(table, "30000003")!.type).toBe("速攻魔法");
+    expect(detailLines(detailsFor(table, "30000002")!, table.labels).stats).toBe("闇 · レベル 7 · Pスケール 4");
+    expect(file.attribution).toMatch(/^Japanese card names and texts: Yugipedia/);
+    expect(file.attribution).not.toMatch(/YGOPRODeck/);
+  });
+
+  it("words a Korean type line with \" / \"", () => {
+    const { file } = buildLocalized({ lang: "ko", english: ENGLISH, yugipedia: new Map(), ygoprodeck: [], catalog: { cards: [] } });
+    const table = parseDetailsFile(JSON.parse(JSON.stringify(file)))!;
+    expect(detailsFor(table, "30000002")!.type).toBe("드래곤족 / 펜듈럼 / 효과");
+    expect(detailsFor(table, "30000005")!.type).toBe("카운터 함정");
+    expect(file.attribution).toMatch(/^Korean card names and texts: Yugipedia/);
+  });
+
+  it("refuses a YGOPRODeck list, which their credit does not name", () => {
+    expect(() => buildLocalized({ lang: "ja", english: ENGLISH, yugipedia: new Map(), ygoprodeck: YGOPRODECK, catalog: { cards: [] } })).toThrow(/--ygoprodeck/);
   });
 });
 

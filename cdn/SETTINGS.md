@@ -318,6 +318,7 @@ is added on the CDN alone: its file, its `dataFiles` entry in `cdn.config.json` 
 | --- | --- | --- |
 | French | `detailsFr` | Checked against Konami's database on 24 cards (2026-10-29) |
 | German, Italian, Spanish, Portuguese | `detailsDe`, `detailsIt`, `detailsEs`, `detailsPt` | Checked against Konami's database on 24 cards (2026-10-29) |
+| Japanese, Korean | `detailsJa`, `detailsKo` | Not published: their words are not checked against Konami's database yet (`checked: null`); their `dataFiles` entries in `cdn.config.json` come with the check |
 
 The check (2026-10-29): in each language, the names and texts of all 24 cards matched Konami's
 word for word, and so did every monster's type line, attribute and stats words. A spell's or a
@@ -327,8 +328,10 @@ on 13 of the 24 in each language.
 
 - **Its sources:** Yugipedia's names and texts (official printed texts; CC BY-SA 4.0, so the file
   carries an `attribution` and is offered under that license), else YGOPRODeck's when it has no
-  English phrase in it (YGOPRODeck has no Spanish), else English. Type lines, attributes and
-  labels use Konami's terms for the language (`scripts/localized-terms.mjs`). Never a fan
+  English phrase in it (YGOPRODeck has no Spanish, Japanese or Korean), else English. Type lines, attributes and
+  labels use Konami's terms for the language (`scripts/localized-terms.mjs`). Japanese names and
+  texts keep the base text of Yugipedia's reading aids (`<ruby>`) and drop the small reading, and
+  a Japanese type line joins its parts with "／" ("魔法使い族／融合／効果"). Never a fan
   translation: a card with no official text in the language stays English.
 - **Before a language's first file is published:** compare 24 cards (20 across card kinds and
   years, 4 recent) with Konami's database in that language: name, text, type line and the stats

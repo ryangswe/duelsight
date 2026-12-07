@@ -152,4 +152,28 @@ export const TERMS = {
     headings: { pendulum: "Efeito de Pêndulo", monster: "Efeito de Monstro" },
     labels: { level: "Nível", rank: "Classe", link: "Link", scale: "Escala de Pêndulo", atk: "ATK", def: "DEF" },
   }),
+  // Japanese and Korean, from the term pages' ja_name and ko_name (2026-12-07): a monster's type
+  // ("魔法使い", "마법사") takes "族"/"족" as a type line prints it; its kinds are the short words a
+  // type line prints, the full reading where the term page abbreviates ("Ｓモンスター" →
+  // "シンクロ"). The Japanese words follow ryangswe/duelsight#65 by z20240, which matches the term
+  // pages. Japanese type lines join their parts with "／", as Japanese cards print them.
+  ja: {
+    ...fromTermPages("Japanese", {
+      races: ["水族", "獣族", "獣戦士族", "サイバース族", "恐竜族", "幻神獣族", "ドラゴン族", "天使族", "悪魔族", "魚族", "幻想魔族", "昆虫族", "機械族", "植物族", "サイキック族", "炎族", "爬虫類族", "岩石族", "海竜族", "魔法使い族", "雷族", "戦士族", "鳥獣族", "幻竜族", "アンデット族"],
+      kinds: ["効果", "リバース", "融合", "デュアル", "リンク", "通常", "ペンデュラム", "儀式", "スピリット", "シンクロ", "トゥーン", "チューナー", "ユニオン", "エクシーズ"],
+      spellTrap: ["通常魔法", "速攻魔法", "永続魔法", "フィールド魔法", "装備魔法", "儀式魔法", "通常罠", "永続罠", "カウンター罠"],
+      attributes: ["闇", "光", "地", "水", "炎", "風", "神"],
+      headings: { pendulum: "ペンデュラム効果", monster: "モンスター効果" },
+      labels: { level: "レベル", rank: "ランク", link: "リンク", scale: "Pスケール", atk: "ATK", def: "DEF" },
+    }),
+    separator: "／",
+  },
+  ko: fromTermPages("Korean", {
+    races: ["물족", "야수족", "야수전사족", "사이버스족", "공룡족", "환신야수족", "드래곤족", "천사족", "악마족", "어류족", "환상마족", "곤충족", "기계족", "식물족", "사이킥족", "화염족", "파충류족", "암석족", "해룡족", "마법사족", "번개족", "전사족", "비행야수족", "환룡족", "언데드족"],
+    kinds: ["효과", "리버스", "융합", "듀얼", "링크", "일반", "펜듈럼", "의식", "스피릿", "싱크로", "툰", "튜너", "유니온", "엑시즈"],
+    spellTrap: ["일반 마법", "속공 마법", "지속 마법", "필드 마법", "장착 마법", "의식 마법", "일반 함정", "지속 함정", "카운터 함정"],
+    attributes: ["어둠", "빛", "땅", "물", "화염", "바람", "신"],
+    headings: { pendulum: "펜듈럼 효과", monster: "몬스터 효과" },
+    labels: { level: "레벨", rank: "랭크", link: "링크", scale: "펜듈럼 스케일", atk: "ATK", def: "DEF" },
+  }),
 };
