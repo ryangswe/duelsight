@@ -17,24 +17,24 @@
     "sha256": "c1cb08bcf79ec8bb71a76c5585f40ff8191b866163ec0057e57e9c2184b7e610"
   },
   "detailsFr": {
-    "path": "data/details-fr-c89689d9.json",
-    "sha256": "c89689d9b8400976d4b9f8e7bae8034f3755d8c909052edaf0cbaa9c051e1bd8"
+    "path": "data/details-fr-ba1e8fbf.json",
+    "sha256": "ba1e8fbf448083c66b30d1ab2c6d4512a8d5e741b9b9dfd39155eff572152440"
   },
   "detailsDe": {
-    "path": "data/details-de-61578bb6.json",
-    "sha256": "61578bb69f9a0bbf568a8420c219f23bbd797be3913063ac706bc81ca7d92f69"
+    "path": "data/details-de-515068c4.json",
+    "sha256": "515068c4ef20422250158b506b3b03b77537734cd8589ce92ce994a54f7f0a46"
   },
   "detailsIt": {
-    "path": "data/details-it-c753b864.json",
-    "sha256": "c753b864de415c55652a4327597dca64c36069712e47e2442f83c894762013d5"
+    "path": "data/details-it-d0e80ad6.json",
+    "sha256": "d0e80ad685a6f863aa6b97b689d2d13a9c67b09c3ea69f433d718f00098dc7d2"
   },
   "detailsEs": {
-    "path": "data/details-es-1ba07787.json",
-    "sha256": "1ba07787c9dc3230b9bbd37d87a1f4206056ee752aa0241ea4bd4b23cc7bd6e3"
+    "path": "data/details-es-b155e784.json",
+    "sha256": "b155e784179d9517f83e3dff88f72b448df165435475bbff47a22d370a843078"
   },
   "detailsPt": {
-    "path": "data/details-pt-02a3fe19.json",
-    "sha256": "02a3fe19643d82a7642cfcc4d7cef5e4b64eb46174645bdc93040f323730c64b"
+    "path": "data/details-pt-ec841e23.json",
+    "sha256": "ec841e235e4bb98541d60a2a604ace7cb0539a17e8878ce63ba2520626acab87"
   },
   "release": {
     "id": "bba56d8240132d3f",
