@@ -6,7 +6,7 @@ What changes for viewers in each version of DuelSight, and why. Store dates are 
 follow in the cardvision toolkit's hover spec (`vendor/cardvision-browser/hover-spec.json`, and
 `docs/hover-spec.md` in the toolkit's repository).
 
-## [0.9.1] - unreleased
+## [0.9.1] - 2026-12-07
 
 The recognition runtime moves to cardvision 0.15.0, the final release of 0.15.0rc1, and the card
 details come in Japanese and Korean. Same bundled cards (`862aec0f937da326`). The built-in
