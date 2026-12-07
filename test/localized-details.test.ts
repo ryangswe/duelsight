@@ -189,15 +189,15 @@ describe("buildLocalized (Japanese and Korean)", () => {
     const table = parseDetailsFile(JSON.parse(JSON.stringify(file)))!;
     expect(detailsFor(table, "30000001")!.type).toBe("魔法使い族／融合／効果");
     expect(detailsFor(table, "30000003")!.type).toBe("速攻魔法");
-    expect(detailLines(detailsFor(table, "30000002")!, table.labels).stats).toBe("闇 · レベル 7 · Pスケール 4");
+    expect(detailLines(detailsFor(table, "30000002")!, table.labels).stats).toBe("闇属性 · レベル 7 · ペンデュラムスケール 4");
     expect(file.attribution).toMatch(/^Japanese card names and texts: Yugipedia/);
     expect(file.attribution).not.toMatch(/YGOPRODeck/);
   });
 
-  it("words a Korean type line with \" / \"", () => {
+  it("words a Korean type line with \"／\", as Konami's database prints it", () => {
     const { file } = buildLocalized({ lang: "ko", english: ENGLISH, yugipedia: new Map(), ygoprodeck: [], catalog: { cards: [] } });
     const table = parseDetailsFile(JSON.parse(JSON.stringify(file)))!;
-    expect(detailsFor(table, "30000002")!.type).toBe("드래곤족 / 펜듈럼 / 효과");
+    expect(detailsFor(table, "30000002")!.type).toBe("드래곤족／펜듈럼／효과");
     expect(detailsFor(table, "30000005")!.type).toBe("카운터 함정");
     expect(file.attribution).toMatch(/^Korean card names and texts: Yugipedia/);
   });
