@@ -8,6 +8,13 @@ follow in the cardvision toolkit's hover spec (`vendor/cardvision-browser/hover-
 
 ## [Unreleased]
 
+### Fixed
+
+- **When the browser cannot keep the card details file** (its storage full), the details panel
+  uses the file it downloaded instead of showing no details; it is downloaded again next time.
+  Older files' copies are deleted before the new one is kept, which makes room, and a download
+  that takes more than 5 minutes stops, so the next settings read can start a new one.
+
 ### For maintainers
 
 - The CDN publishing tool moves to cardvision 0.16.0 (`cdn/requirements.txt`), which refuses a

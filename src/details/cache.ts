@@ -8,7 +8,8 @@
 //     its address; a file whose bytes do not match the SHA-256 is never kept or used. Copies of
 //     other addresses (an older file) are deleted once a new one is kept.
 //   - The copy is checked against the SHA-256 again on every read.
-//   - Anything that fails gives null: the tooltip shows pictures alone.
+//   - A file that cannot be kept (Cache Storage full) is still used, and downloaded again next time.
+//   - Anything else that fails gives null: the tooltip shows pictures alone.
 
 import { type DetailsTable, parseDetailsFile } from "./details.js";
 
@@ -27,26 +28,53 @@ export async function sha256Hex(bytes: ArrayBuffer): Promise<string> {
   return [...new Uint8Array(digest)].map((b) => b.toString(16).padStart(2, "0")).join("");
 }
 
-/** The details file at `url` with SHA-256 `sha256`: from the cache, else fetched and kept. */
+/** How long the details file's download may take before it gives null (it is several MB). */
+export const DETAILS_TIMEOUT_MS = 300_000;
+
+/** The details file at `url` with SHA-256 `sha256`: from the cache, else fetched and kept. A file
+ *  that downloads and matches its SHA-256 is used even when it cannot be kept (Cache Storage full
+ *  or missing): it is downloaded again at the next load. */
 export async function loadDetails(url: string, sha256: string, deps: DetailsDeps): Promise<DetailsTable | null> {
+  let cache: Cache | null = null;
   try {
-    const cache = await deps.caches.open(DETAILS_CACHE);
-    let bytes: ArrayBuffer | null = null;
-    const kept = await cache.match(url);
-    if (kept) {
-      const b = await kept.arrayBuffer();
-      if ((await deps.sha256(b)) === sha256) bytes = b;
-      else await cache.delete(url);
+    cache = await deps.caches.open(DETAILS_CACHE);
+  } catch {
+    // No Cache Storage: the file is downloaded and not kept.
+  }
+  let bytes: ArrayBuffer | null = null;
+  if (cache) {
+    try {
+      const kept = await cache.match(url);
+      if (kept) {
+        const b = await kept.arrayBuffer();
+        if ((await deps.sha256(b)) === sha256) bytes = b;
+        else await cache.delete(url);
+      }
+    } catch {
+      // A copy that cannot be read is downloaded again.
     }
-    if (!bytes) {
-      const response = await deps.fetch(url, { credentials: "omit", referrerPolicy: "no-referrer", cache: "no-cache" });
+  }
+  if (!bytes) {
+    try {
+      const response = await deps.fetch(url, { credentials: "omit", referrerPolicy: "no-referrer", cache: "no-cache", signal: AbortSignal.timeout(DETAILS_TIMEOUT_MS) });
       if (!response.ok) return null;
       const b = await response.arrayBuffer();
       if ((await deps.sha256(b)) !== sha256) return null;
       bytes = b;
-      await cache.put(url, new Response(b, { headers: { "Content-Type": "application/json" } }));
-      for (const request of await cache.keys()) if (request.url !== url) await cache.delete(request);
+    } catch {
+      return null;
     }
+    if (cache) {
+      try {
+        // Older files' copies are deleted before this one is kept, which makes room in a full cache.
+        for (const request of await cache.keys()) if (request.url !== url) await cache.delete(request);
+        await cache.put(url, new Response(bytes, { headers: { "Content-Type": "application/json" } }));
+      } catch {
+        // Not kept: used this time, downloaded again at the next load.
+      }
+    }
+  }
+  try {
     return parseDetailsFile(JSON.parse(new TextDecoder().decode(bytes)));
   } catch {
     return null;
