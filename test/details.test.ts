@@ -183,10 +183,16 @@ describe("loadDetails", () => {
     expect(calls).toHaveLength(2);
   });
 
-  it("downloads the file when Cache Storage cannot be opened, and gives it a deadline", async () => {
+  it("downloads nothing when Cache Storage cannot be opened, so a private window is not sent the file in each tab", async () => {
     const caches = { open: async () => Promise.reject(new DOMException("No storage", "SecurityError")) };
     const { calls, fetch } = fetcher({ [URL1]: () => new Response(body) });
-    expect(await loadDetails(URL1, digest, { caches, fetch, sha256 })).not.toBeNull();
+    expect(await loadDetails(URL1, digest, { caches, fetch, sha256 })).toBeNull();
+    expect(calls).toHaveLength(0);
+  });
+
+  it("gives the download a deadline, so a stalled one ends and the next sync can try again", async () => {
+    const { calls, fetch } = fetcher({ [URL1]: () => new Response(body) });
+    await loadDetails(URL1, digest, { caches: fakeCaches(), fetch, sha256 });
     expect(calls[0]!.init?.signal).toBeInstanceOf(AbortSignal);
   });
 

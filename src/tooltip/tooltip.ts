@@ -92,7 +92,7 @@ void (async () => {
     const m = parseCardFacts(event.data);
     if (m) controller.addFacts(m.releaseId, { id: m.cardId, ...m.facts });
   };
-  // The details file: fetched (once, then from the cache) only while the panel is on and the
+  // The details file: fetched (once, then from the cache; cache.ts) only while the panel is on and the
   // settings name one; until it is loaded, pictures show alone. The popup's card language, or on
   // Automatic the browser's languages, picks a file in another language when the settings name
   // one (language.ts).
