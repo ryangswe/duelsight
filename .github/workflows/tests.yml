@@ -62,6 +62,7 @@ jobs:
   build:
     name: Build and web-ext lint
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     env:
       WEB_EXT_VERSION: 10.8.0
     steps:

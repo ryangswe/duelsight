@@ -3,7 +3,7 @@
 //
 //   node scripts/fetch-release.mjs --into <folder> [--github-env]
 //
-// Downloads the release zip (three tries), checks its SHA-256, unpacks its release/ folder into
+// Downloads the release zip (three tries, each given up after DOWNLOAD_TIMEOUT_MS), checks its SHA-256, unpacks its release/ folder into
 // <folder> and checks that release.json has the pinned id. It prints the release folder's path;
 // with --github-env it also appends RELEASE_DIR=<path> to $GITHUB_ENV. Needs `unzip`.
 
@@ -28,11 +28,14 @@ export function readReleaseSource(path = RELEASE_SOURCE) {
   return source;
 }
 
-async function download(url) {
+/** How long one try at the release zip may take (a stalled download must not hold a release job). */
+export const DOWNLOAD_TIMEOUT_MS = 120_000;
+
+export async function download(url) {
   let last;
   for (let attempt = 1; attempt <= 3; attempt += 1) {
     try {
-      const res = await fetch(url, { redirect: "follow" });
+      const res = await fetch(url, { redirect: "follow", signal: AbortSignal.timeout(DOWNLOAD_TIMEOUT_MS) });
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
       return Buffer.from(await res.arrayBuffer());
     } catch (error) {

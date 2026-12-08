@@ -49,6 +49,8 @@ jobs:
   build:
     name: Build and check (no store access)
     runs-on: ubuntu-latest
+    # About a minute in practice; the limit keeps a stalled step from holding the job for six hours.
+    timeout-minutes: 15
     steps:
       - name: Only from a release tag
         if: github.ref_type != 'tag'
@@ -123,6 +125,8 @@ jobs:
     # repository under GitHub Enterprise whose `store` environment has its required reviewer.
     if: (github.event_name == 'push' || inputs.upload) && !github.event.repository.private
     runs-on: ubuntu-latest
+    # Counted from the approval, not while the job waits for it. About a minute in practice.
+    timeout-minutes: 15
     environment: store
     # One upload at a time: a second Chrome upload would cancel the first one's review.
     concurrency:
