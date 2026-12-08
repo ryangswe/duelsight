@@ -14,6 +14,12 @@ follow in the cardvision toolkit's hover spec (`vendor/cardvision-browser/hover-
   settings file that is behind the live one, dry runs included. A rollback now passes
   `--allow-settings-change "REASON"` ([MAINTAINING.md](MAINTAINING.md), step 7). The vendored
   browser runtime stays on 0.15.0: its source did not change.
+- `scripts/localized-details.mjs` refuses a folder whose Yugipedia fetch did not finish (no
+  `fetch.json`), a fetch for another language, and a listed page that is missing.
+  Before, a fetch that stopped partway (or pages left from an older fetch) built a file with
+  English in place of the missing cards, ready to publish. `scripts/yugipedia-fetch.mjs` writes
+  each fetch to a folder of its own (`fetch-<time>/`) and `fetch.json`, naming its pages, last,
+  so the last finished fetch stays usable; each request gives up after 60 s.
 
 ## [0.9.1] - 2026-12-07
 

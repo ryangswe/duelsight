@@ -28,8 +28,8 @@
 // refuses), committed or put in the extension's package.
 
 import { createHash } from "node:crypto";
-import { mkdirSync, readdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
-import { dirname, join, resolve } from "node:path";
+import { existsSync, mkdirSync, readdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
+import { dirname, isAbsolute, join, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { parseArgs } from "node:util";
 import { gzipSync } from "node:zlib";
@@ -89,18 +89,44 @@ export function localType(row, terms) {
   return parts.every((p) => typeof p === "string") ? parts.join(terms.separator ?? " / ") : null;
 }
 
-/** Yugipedia's cards from the fetched pages: password → { name, lore, pendulum } (raw markup). */
-export function readYugipedia(folder, terms) {
+/** The pages of the last finished fetch in `folder` (scripts/yugipedia-fetch.mjs), in order. Throws
+ *  when the folder has no fetch.json (the fetch stopped before the end, or never ran), when the fetch
+ *  was for another language, or when a page it lists is missing. An older fetch.json, which lists no
+ *  pages, reads every page under the folder outside the `fetch-*` folders. */
+export function fetchedPages(folder, lang) {
+  const record = join(folder, "fetch.json");
+  if (!existsSync(record)) {
+    throw new Error(`${folder} has no fetch.json: its fetch did not finish. Fetch again, or use a folder whose fetch finished.`);
+  }
+  const fetch = JSON.parse(readFileSync(record, "utf-8"));
+  if (fetch.lang !== lang) throw new Error(`${record} is a fetch for ${JSON.stringify(fetch.lang)}, not ${JSON.stringify(lang)}.`);
+  if (fetch.pages === undefined) {
+    const files = [];
+    const walk = (dir) => {
+      for (const name of readdirSync(dir).sort()) {
+        const path = join(dir, name);
+        if (statSync(path).isDirectory()) {
+          if (!/^fetch-/.test(name)) walk(path);
+        } else if (/^page-\d+\.json$/.test(name)) files.push(path);
+      }
+    };
+    walk(folder);
+    return files;
+  }
+  if (!Array.isArray(fetch.pages) || fetch.pages.length === 0) throw new Error(`${record} lists no pages.`);
+  return fetch.pages.map((page) => {
+    const path = resolve(folder, String(page));
+    const rel = relative(resolve(folder), path);
+    if (rel.startsWith("..") || isAbsolute(rel)) throw new Error(`${record} lists ${page}, outside its folder.`);
+    if (!existsSync(path)) throw new Error(`${record} lists ${page}, which is missing.`);
+    return path;
+  });
+}
+
+/** Yugipedia's cards from the last finished fetch: password → { name, lore, pendulum } (raw markup). */
+export function readYugipedia(folder, terms, lang) {
   const cards = new Map();
-  const files = [];
-  const walk = (dir) => {
-    for (const name of readdirSync(dir).sort()) {
-      const path = join(dir, name);
-      if (statSync(path).isDirectory()) walk(path);
-      else if (/^page-\d+\.json$/.test(name)) files.push(path);
-    }
-  };
-  walk(folder);
+  const files = fetchedPages(folder, lang);
   for (const file of files) cardsFromAsk(JSON.parse(readFileSync(file, "utf-8")), terms, cards);
   return { cards, pages: files.length };
 }
@@ -233,7 +259,14 @@ async function main() {
     process.exit(2);
   }
   if (!terms.checked) console.warn(`DRAFT: ${values.lang}'s words are not checked against Konami's database. Do not publish this file.`);
-  const { cards: yugipedia, pages } = readYugipedia(values.yugipedia, terms);
+  let fetched;
+  try {
+    fetched = readYugipedia(values.yugipedia, terms, values.lang);
+  } catch (error) {
+    console.error(error.message);
+    process.exit(1);
+  }
+  const { cards: yugipedia, pages } = fetched;
   const read = (p) => JSON.parse(readFileSync(p, "utf-8"));
   const { file, report } = buildLocalized({ lang: values.lang, english: read(values.details), yugipedia, ygoprodeck: values.ygoprodeck ? read(values.ygoprodeck) : [], catalog: read(values.catalog) });
   const { bytes, sha256, path } = localizedBytes(file);
