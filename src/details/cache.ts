@@ -1,14 +1,16 @@
 // SPDX-License-Identifier: Apache-2.0
-// Fetching the card details file once and keeping it (details.ts has its format).
+// Fetching the card details file and keeping it, so it is downloaded once (details.ts has its format).
 //
 //   - It is fetched from the address the settings file names (`details`: a path on the settings
 //     file's own host, with the file's SHA-256), with no cookies and no referrer, only while the
 //     details panel is on.
 //   - It is kept in the extension's own Cache Storage (its origin, not the video site's), under
 //     its address; a file whose bytes do not match the SHA-256 is never kept or used. Copies of
-//     other addresses (an older file) are deleted once a new one is kept.
+//     other addresses (an older file) are deleted just before a new one is kept.
 //   - The copy is checked against the SHA-256 again on every read.
-//   - Anything that fails gives null: the tooltip shows pictures alone.
+//   - A file that cannot be kept (Cache Storage full) is still used, and downloaded again next time.
+//   - Without Cache Storage (it cannot be opened), nothing is downloaded: null, as for anything else
+//     that fails, and the tooltip shows pictures alone.
 
 import { type DetailsTable, parseDetailsFile } from "./details.js";
 
@@ -27,26 +29,50 @@ export async function sha256Hex(bytes: ArrayBuffer): Promise<string> {
   return [...new Uint8Array(digest)].map((b) => b.toString(16).padStart(2, "0")).join("");
 }
 
-/** The details file at `url` with SHA-256 `sha256`: from the cache, else fetched and kept. */
+/** How long the details file's download may take before it gives null (it is several MB). */
+export const DETAILS_TIMEOUT_MS = 300_000;
+
+/** The details file at `url` with SHA-256 `sha256`: from the cache, else fetched and kept. A file
+ *  that downloads and matches its SHA-256 is used even when it cannot be kept (Cache Storage full):
+ *  it is downloaded again at the next load. Null, with nothing downloaded, without Cache Storage. */
 export async function loadDetails(url: string, sha256: string, deps: DetailsDeps): Promise<DetailsTable | null> {
+  let cache: Cache;
   try {
-    const cache = await deps.caches.open(DETAILS_CACHE);
-    let bytes: ArrayBuffer | null = null;
+    cache = await deps.caches.open(DETAILS_CACHE);
+  } catch {
+    // No Cache Storage (a private window, say): nothing is downloaded, so not once in each tab.
+    return null;
+  }
+  let bytes: ArrayBuffer | null = null;
+  try {
     const kept = await cache.match(url);
     if (kept) {
       const b = await kept.arrayBuffer();
       if ((await deps.sha256(b)) === sha256) bytes = b;
       else await cache.delete(url);
     }
-    if (!bytes) {
-      const response = await deps.fetch(url, { credentials: "omit", referrerPolicy: "no-referrer", cache: "no-cache" });
+  } catch {
+    // A copy that cannot be read is downloaded again.
+  }
+  if (!bytes) {
+    try {
+      const response = await deps.fetch(url, { credentials: "omit", referrerPolicy: "no-referrer", cache: "no-cache", signal: AbortSignal.timeout(DETAILS_TIMEOUT_MS) });
       if (!response.ok) return null;
       const b = await response.arrayBuffer();
       if ((await deps.sha256(b)) !== sha256) return null;
       bytes = b;
-      await cache.put(url, new Response(b, { headers: { "Content-Type": "application/json" } }));
-      for (const request of await cache.keys()) if (request.url !== url) await cache.delete(request);
+    } catch {
+      return null;
     }
+    try {
+      // Older files' copies are deleted before this one is kept, which makes room in a full cache.
+      for (const request of await cache.keys()) if (request.url !== url) await cache.delete(request);
+      await cache.put(url, new Response(bytes, { headers: { "Content-Type": "application/json" } }));
+    } catch {
+      // Not kept: used this time, downloaded again at the next load.
+    }
+  }
+  try {
     return parseDetailsFile(JSON.parse(new TextDecoder().decode(bytes)));
   } catch {
     return null;

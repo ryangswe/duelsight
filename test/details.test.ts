@@ -169,6 +169,51 @@ describe("loadDetails", () => {
     expect(await loadDetails(URL1, notJsonSha, { caches, ...fetcher({ [URL1]: () => new Response(notJson) }), sha256 })).toBeNull();
   });
 
+  it("uses a good file it cannot keep (a full cache), and downloads it again next time", async () => {
+    const caches = fakeCaches();
+    const full = await caches.open(DETAILS_CACHE);
+    full.put = async () => {
+      throw new DOMException("Quota exceeded", "QuotaExceededError");
+    };
+    const open = caches.open;
+    caches.open = async (name: string) => (name === DETAILS_CACHE ? full : open(name));
+    const { calls, fetch } = fetcher({ [URL1]: () => new Response(body) });
+    expect(detailsFor(await loadDetails(URL1, digest, { caches, fetch, sha256 }), "10000001")?.type).toBe("Robot / Effect");
+    expect(detailsFor(await loadDetails(URL1, digest, { caches, fetch, sha256 }), "10000001")?.type).toBe("Robot / Effect");
+    expect(calls).toHaveLength(2);
+  });
+
+  it("downloads nothing when Cache Storage cannot be opened, so a private window is not sent the file in each tab", async () => {
+    const caches = { open: async () => Promise.reject(new DOMException("No storage", "SecurityError")) };
+    const { calls, fetch } = fetcher({ [URL1]: () => new Response(body) });
+    expect(await loadDetails(URL1, digest, { caches, fetch, sha256 })).toBeNull();
+    expect(calls).toHaveLength(0);
+  });
+
+  it("gives the download a deadline, so a stalled one ends and the next sync can try again", async () => {
+    const { calls, fetch } = fetcher({ [URL1]: () => new Response(body) });
+    await loadDetails(URL1, digest, { caches: fakeCaches(), fetch, sha256 });
+    expect(calls[0]!.init?.signal).toBeInstanceOf(AbortSignal);
+  });
+
+  it("drops older files' copies before keeping the new one, so a nearly full cache has room", async () => {
+    const caches = fakeCaches();
+    const old = "https://cdn.example.org/data/details-bbbbbbbb.json";
+    const kept = await caches.open(DETAILS_CACHE);
+    await kept.put(old, new Response("{}"));
+    const put = kept.put.bind(kept);
+    const seen: string[][] = [];
+    kept.put = async (url: RequestInfo | URL, r: Response) => {
+      seen.push([...caches.stores.get(DETAILS_CACHE)!.keys()]);
+      return put(url, r);
+    };
+    const open = caches.open;
+    caches.open = async (name: string) => (name === DETAILS_CACHE ? kept : open(name));
+    await loadDetails(URL1, digest, { caches, ...fetcher({ [URL1]: () => new Response(body) }), sha256 });
+    expect(seen).toEqual([[]]);
+    expect([...caches.stores.get(DETAILS_CACHE)!.keys()]).toEqual([URL1]);
+  });
+
   it("deletes the kept copy when the settings name no details file", async () => {
     const caches = fakeCaches();
     await loadDetails(URL1, digest, { caches, ...fetcher({ [URL1]: () => new Response(body) }), sha256 });
