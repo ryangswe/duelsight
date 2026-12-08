@@ -112,7 +112,7 @@ toolkit's template (`browser/templates/store-release.yml` at riftsight-vision ba
 `docs/store-uploads.md`), with the changes the template allows: every `uses:` pinned to a
 commit, the build step (`npm run vendor-check && npm run store:build`) and the linter's version
 (web-ext 10.8.0, moved together with `store/lint-baseline.json`), and one the template does not
-have yet: `timeout-minutes` on both jobs (15 and 40), offered to the toolkit. Its build job builds
+have yet: `timeout-minutes` on both jobs (30 and 40), as in riftsight-vision#190. Its build job builds
 and checks the packages; its upload job waits for the owner's approval in the `store` environment and runs
 no npm.
 

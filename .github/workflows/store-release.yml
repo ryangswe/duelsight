@@ -49,8 +49,9 @@ jobs:
   build:
     name: Build and check (no store access)
     runs-on: ubuntu-latest
-    # About a minute in practice; the limit keeps a stalled step from holding the job for six hours.
-    timeout-minutes: 15
+    # About a minute in practice; the limit keeps a stalled step from holding the job for six hours
+    # (30, as the toolkit's template and store-check.yml).
+    timeout-minutes: 30
     steps:
       - name: Only from a release tag
         if: github.ref_type != 'tag'
