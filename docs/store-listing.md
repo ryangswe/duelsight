@@ -84,7 +84,9 @@ hand:
    main, makes the GitHub release (the version's CHANGELOG section is its notes) and starts the
    release workflow on the tag. Nobody pushes the tag by hand. The merge releases nothing when the
    release file or the dated CHANGELOG section is missing, or the version already has a tag; the
-   run's summary says which, and the next merge that supplies it releases the version. In the
+   run's summary says which, and the next merge that supplies it releases the version. It also
+   stops before the tag, with nothing written, while the privacy page is not live with the bytes
+   the release file pins: publish it, then re-run that run. In the
    release workflow's run, the build job builds and checks the packages, the release-assets job
    attaches them to the GitHub release with `SHA256SUMS` and the release record, and the upload
    job waits for the owner's approval on the run page (the `store` environment). Approving it

@@ -112,7 +112,10 @@ From 0.9.2, merging the version pull request releases it:
 [.github/workflows/store-release.yml](.github/workflows/store-release.yml) on the tag. Both are
 the cardvision toolkit's templates (`browser/templates/` at riftsight-vision dbccfcb, steps in its
 `docs/store-uploads.md`, "Release on merge"), with the lines they mark PRODUCT: the repository's
-name, and the build step (`npm run vendor-check && npm run store:build`). It acts when the
+name, the build step (`npm run vendor-check && npm run store:build`), and a step before the tag:
+[scripts/before-live.mjs](scripts/before-live.mjs) stops the release, with nothing written, while
+the privacy page the release file waits for is not live (a tag cannot be moved, and a red store
+check does not stop a merge). Publish the page, then re-run the "Extension release" run. It acts when the
 version has no tag, `store/releases/<version>.json` exists and CHANGELOG.md has a dated section for
 the version ([docs/store-listing.md](docs/store-listing.md#before-a-release), step 4). The
 release workflow's build job builds and checks the packages, its release-assets job attaches them

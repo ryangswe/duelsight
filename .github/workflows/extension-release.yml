@@ -92,6 +92,14 @@ jobs:
             --release-exists "$RELEASE_EXISTS" \
             --store-runs "$STORE_RUNS" --notes "${RUNNER_TEMP}/notes.md" \
             --output "$GITHUB_OUTPUT" --summary "$GITHUB_STEP_SUMMARY"
+      # PRODUCT: a tag cannot be moved, and a red store check does not stop a merge. This stops
+      # before anything is written while a "before upload" address (the privacy page) is not live
+      # with the bytes the release file pins. Publish it, then re-run this workflow.
+      - name: Check the before-upload addresses before the tag
+        if: steps.plan.outputs.create == 'true'
+        env:
+          TAG: ${{ steps.plan.outputs.tag }}
+        run: node scripts/before-live.mjs "${RELEASES_DIR}/${TAG#"$TAG_PREFIX"}.json"
       - name: Create the tag and the release
         if: steps.plan.outputs.create == 'true'
         env:

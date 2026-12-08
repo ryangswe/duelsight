@@ -14,9 +14,9 @@
 #
 # - `release`: the version is not tagged yet (the version pull request, or a change that will ship
 #   in it), or the pull request changes that version's release file, its notes folder or its row
-#   in cdn/RUNTIMES.json (a fix before tagging again). Everything the tag's build job checks, except
-#   that a "before upload" address that is not live yet is a warning: it is published after the
-#   merge. The tag's build job checks it again, and the upload refuses while it is not live.
+#   in cdn/RUNTIMES.json (a fix before tagging again). Everything the tag's build job checks. In the
+#   template a "before upload" address that is not live yet is a warning; DuelSight sets `fail`
+#   (above), and extension-release.yml checks it again before it tags the merge.
 # - `released`: the tag exists and the pull request changes none of those. This commit will never
 #   ship as that version: the packages are still built, linted and checked against
 #   store/permissions.json, but only the version is read from the release file, and a permission
