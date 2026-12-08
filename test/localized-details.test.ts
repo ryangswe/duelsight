@@ -2,14 +2,14 @@
 // scripts/localized-details.mjs and scripts/yugipedia-fetch.mjs: the French details file from the
 // English one, Yugipedia's answers and YGOPRODeck's French list (made-up cards and invented French;
 // no real card's text is in this repository), and the fetcher's polite rules.
-import { mkdtempSync, rmSync } from "node:fs";
+import { mkdirSync, mkdtempSync, rmSync, utimesSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
 import { describe, expect, it } from "vitest";
 
 // @ts-expect-error plain JavaScript build scripts
-import { buildLocalized, cardsFromAsk, localizedBytes, localType, wikiToText } from "../scripts/localized-details.mjs";
+import { buildLocalized, cardsFromAsk, fetchedPages, localizedBytes, localType, readYugipedia, wikiToText } from "../scripts/localized-details.mjs";
 // @ts-expect-error plain JavaScript build scripts
 import { TERMS } from "../scripts/localized-terms.mjs";
 // @ts-expect-error plain JavaScript build scripts
@@ -232,6 +232,79 @@ describe("yugipedia-fetch's polite rules", () => {
     expect(answerProblem(429, "text/html", null)).toBe("HTTP 429");
     expect(answerProblem(200, "text/html", null)).toMatch(/not JSON/);
     expect(answerProblem(200, "application/json", { error: { code: "x" } })).toMatch(/API error/);
+  });
+});
+
+describe("the fetched pages the builder reads", () => {
+  /** A temporary fetch folder with the given files (path → JSON), removed after `fn`. */
+  const withFolder = (files: Record<string, unknown>, fn: (folder: string) => void) => {
+    const folder = mkdtempSync(join(tmpdir(), "yugipedia-"));
+    try {
+      for (const [path, value] of Object.entries(files)) {
+        mkdirSync(join(folder, path, ".."), { recursive: true });
+        writeFileSync(join(folder, path), JSON.stringify(value));
+      }
+      fn(folder);
+    } finally {
+      rmSync(folder, { recursive: true, force: true });
+    }
+  };
+  const page = "fetch-2026-12-07T00-00-00-000Z/monsters/page-000.json";
+
+  it("refuses a folder whose fetch stopped before fetch.json, pages or not", () => {
+    withFolder({ [page]: ASK, "monsters/page-000.json": ASK }, (folder) => {
+      expect(() => fetchedPages(folder, "fr")).toThrow(/no fetch\.json: its fetch did not finish/);
+      expect(() => readYugipedia(folder, fr, "fr")).toThrow(/no fetch\.json/);
+    });
+  });
+
+  it("refuses another language's fetch, a page it lists that is missing, and one outside its folder", () => {
+    withFolder({ "fetch.json": { lang: "de", pages: [page] }, [page]: ASK }, (folder) => {
+      expect(() => fetchedPages(folder, "fr")).toThrow(/for "de", not "fr"/);
+    });
+    withFolder({ "fetch.json": { lang: "fr", pages: [page, "fetch-x/spells/page-000.json"] }, [page]: ASK }, (folder) => {
+      expect(() => fetchedPages(folder, "fr")).toThrow(/fetch-x\/spells\/page-000\.json, which is missing/);
+    });
+    withFolder({ "fetch.json": { lang: "fr", pages: ["../page-000.json"] } }, (folder) => {
+      expect(() => fetchedPages(folder, "fr")).toThrow(/outside its folder/);
+    });
+    withFolder({ "fetch.json": { lang: "fr", pages: [] } }, (folder) => {
+      expect(() => fetchedPages(folder, "fr")).toThrow(/lists no pages/);
+    });
+  });
+
+  it("reads the pages fetch.json lists and no other, so a later fetch that stopped is not mixed in", () => {
+    const stopped = "fetch-2027-01-07T00-00-00-000Z/monsters/page-000.json";
+    const other = { query: { results: { X: { printouts: { Password: ["30000005"], "French name": ["Ne pas lire"], "French lore": ["Non."] } } } } };
+    withFolder({ "fetch.json": { lang: "fr", pages: [page] }, [page]: ASK, [stopped]: other }, (folder) => {
+      expect(fetchedPages(folder, "fr")).toEqual([join(folder, page)]);
+      const { cards, pages } = readYugipedia(folder, fr, "fr");
+      expect(pages).toBe(1);
+      expect(cards.has("30000001")).toBe(true);
+      expect(cards.has("30000005")).toBe(false);
+    });
+  });
+
+  it("reads an older fetch.json, which lists no pages, from the slice folders and not a later fetch's", () => {
+    const stopped = "fetch-2027-01-07T00-00-00-000Z/monsters/page-000.json";
+    const old = { lang: "fr", requests: 2, fetchedAt: new Date(Date.now() + 60_000).toISOString() };
+    withFolder({ "fetch.json": old, "monsters/page-000.json": ASK, "spells/page-000.json": ASK, [stopped]: ASK }, (folder) => {
+      expect(fetchedPages(folder, "fr")).toEqual([join(folder, "monsters/page-000.json"), join(folder, "spells/page-000.json")]);
+    });
+  });
+
+  it("refuses an older fetch.json beside pages left from another fetch: more pages than requests, or newer ones", () => {
+    const old = { lang: "fr", requests: 1, fetchedAt: "2026-11-01T00:00:00.000Z" };
+    withFolder({ "fetch.json": old, "monsters/page-000.json": ASK, "monsters/page-001.json": ASK }, (folder) => {
+      expect(() => fetchedPages(folder, "fr")).toThrow(/counts 1 requests but 2 pages/);
+    });
+    withFolder({ "fetch.json": old, "monsters/page-000.json": ASK }, (folder) => {
+      // Written now, a month after that fetch finished: a later fetch that stopped partway.
+      expect(() => fetchedPages(folder, "fr")).toThrow(/was written after/);
+      const then = new Date("2026-10-31T23:59:00.000Z");
+      utimesSync(join(folder, "monsters/page-000.json"), then, then);
+      expect(fetchedPages(folder, "fr")).toHaveLength(1);
+    });
   });
 });
 

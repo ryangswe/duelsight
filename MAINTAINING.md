@@ -39,8 +39,9 @@ with `cardvision refresh` for the checks and `cardvision cdn` for the host ([cdn
    Japanese and Korean, cdn/SETTINGS.md "Card details in other languages"): fetch
    Yugipedia's texts when the last fetch is 30 days old or more (`node scripts/yugipedia-fetch.mjs
    --lang <code> --out <folder>`; it refuses sooner and stops at any error or block, never
-   retrying around one), take YGOPRODeck's list for the language where it has one
-   (`cardinfo.php?language=<code>`; none for Spanish, Japanese or Korean), and run `node scripts/localized-details.mjs --lang <code> --details <the new details
+   retrying around one; the builder refuses a fetch that did not finish), take YGOPRODeck's list
+   for the language where it has one (`cardinfo.php?language=<code>`; none for Spanish, Japanese or
+   Korean), and run `node scripts/localized-details.mjs --lang <code> --details <the new details
    file> --yugipedia <folder> [--ygoprodeck <list>] --catalog <release folder>/catalog.json --out
    <folder>`. It prints how many cards have text from each source and the `details<Lang>` entry.
    New cards without an official text yet show English until a later refresh. Read a few new
