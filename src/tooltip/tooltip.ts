@@ -53,7 +53,6 @@ if (__DEV__) {
   const { cards, settings: startSettings } = await readStartInputs({
     cards: () => fetchJson("data/cards.json"),
     settings: () => settingsCore.read(),
-    defaults: () => settingsCore.defaults(),
   });
   const controller = new TooltipController({
     elements: {
@@ -90,7 +89,8 @@ if (__DEV__) {
         }
       : {}),
   });
-  controller.setSettings(startSettings);
+  // Unreadable settings: names alone (the controller's state before any settings) until a read works.
+  if (startSettings) controller.setSettings(startSettings);
   // Facts of a remote release's cards come from a compute frame over this channel, never through
   // the page (the page can post `card` messages to this frame, not here).
   factsChannel.onmessage = (event: MessageEvent) => {
@@ -114,19 +114,22 @@ if (__DEV__) {
     await readDetailsOn(chrome.storage.local).catch(() => true),
     await readCardLanguage(chrome.storage.local).catch(() => "auto"),
   );
-  const syncDetails = (settings: Settings): void => details.sync(settings);
-  let settingsNow = startSettings;
+  let settingsNow: Settings | null = startSettings;
+  // No details file while the settings could not be read.
+  const syncDetails = (): void => {
+    if (settingsNow) details.sync(settingsNow);
+  };
   post = connectTooltipFrame({ win: window, framed, parentOrigin, dev: __DEV__ }, controller);
   if (!post) return;
   const send = post;
-  syncDetails(settingsNow);
+  syncDetails();
   chrome.storage.onChanged.addListener((changes, area) => {
     if (area === "local" && LAST_GOOD_KEY in changes) {
       settingsCore.read().then(
         (e) => {
           controller.setSettings(e.settings);
           settingsNow = e.settings;
-          syncDetails(settingsNow);
+          syncDetails();
         },
         // Unreadable now: the settings in effect stay until the next change.
         () => undefined,
@@ -134,15 +137,15 @@ if (__DEV__) {
     }
     if (area === "local" && DETAILS_KEY in changes) {
       details.detailsOn = changes[DETAILS_KEY]?.newValue !== false;
-      syncDetails(settingsNow);
+      syncDetails();
     }
     if (area === "local" && CARD_LANGUAGE_KEY in changes) {
       details.cardLanguage = parseCardLanguage(changes[CARD_LANGUAGE_KEY]?.newValue);
-      syncDetails(settingsNow);
+      syncDetails();
     }
   });
   // The browser's language changed: on Automatic, the details follow it.
-  window.addEventListener("languagechange", () => syncDetails(settingsNow));
+  window.addEventListener("languagechange", () => syncDetails());
   // The pill's size follows its text's layout (fonts can arrive late).
   const pill = $("pill");
   new ResizeObserver(() => {

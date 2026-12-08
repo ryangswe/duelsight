@@ -79,7 +79,7 @@ export class PrefetchHealth {
 }
 
 export interface PrefetchDeps {
-  /** The settings in effect (read when first needed, and again after a read that failed); null: none stored. */
+  /** The settings in effect (read when first needed, and again after a read that failed); null: none to use. */
   settings(): Promise<Pick<Settings, "namesOnly" | "primary" | "fallbacks"> | null>;
   /** The card for an id in the release in effect, or null. */
   card(id: string): Promise<CardRef | null>;
