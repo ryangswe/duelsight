@@ -8,6 +8,12 @@ follow in the cardvision toolkit's hover spec (`vendor/cardvision-browser/hover-
 
 ## [Unreleased]
 
+### For maintainers
+
+- The tests workflow's ffmpeg install step stops on any failed command, including one inside a
+  pipe, so an ffmpeg or ffprobe binary that can't run fails the step instead of passing it
+  (the toolkit's riftsight-vision#193).
+
 ## [0.9.2] - 2026-12-08
 
 ### Fixed
