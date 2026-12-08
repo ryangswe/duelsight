@@ -89,10 +89,14 @@ export function localType(row, terms) {
   return parts.every((p) => typeof p === "string") ? parts.join(terms.separator ?? " / ") : null;
 }
 
+/** How much later than an older fetch.json's time one of its pages may be dated (clock and file system). */
+const PAGE_TIME_SLACK_MS = 5000;
+
 /** The pages of the last finished fetch in `folder` (scripts/yugipedia-fetch.mjs), in order. Throws
  *  when the folder has no fetch.json (the fetch stopped before the end, or never ran), when the fetch
  *  was for another language, or when a page it lists is missing. An older fetch.json, which lists no
- *  pages, reads every page under the folder outside the `fetch-*` folders. */
+ *  pages, reads every page under the folder outside the `fetch-*` folders, and is refused unless they
+ *  are as many as its requests (one page each) and none was written after it. */
 export function fetchedPages(folder, lang) {
   const record = join(folder, "fetch.json");
   if (!existsSync(record)) {
@@ -111,6 +115,12 @@ export function fetchedPages(folder, lang) {
       }
     };
     walk(folder);
+    if (files.length !== fetch.requests) {
+      throw new Error(`${record} counts ${fetch.requests} requests but ${files.length} pages are in ${folder}: pages from another fetch. Fetch again into a new folder.`);
+    }
+    const finished = Date.parse(fetch.fetchedAt);
+    const late = files.find((path) => !(statSync(path).mtimeMs <= finished + PAGE_TIME_SLACK_MS));
+    if (late) throw new Error(`${late} was written after ${record} (${fetch.fetchedAt}): pages from a later fetch that did not finish. Fetch again into a new folder.`);
     return files;
   }
   if (!Array.isArray(fetch.pages) || fetch.pages.length === 0) throw new Error(`${record} lists no pages.`);

@@ -2,7 +2,7 @@
 // scripts/localized-details.mjs and scripts/yugipedia-fetch.mjs: the French details file from the
 // English one, Yugipedia's answers and YGOPRODeck's French list (made-up cards and invented French;
 // no real card's text is in this repository), and the fetcher's polite rules.
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, rmSync, utimesSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
@@ -287,8 +287,23 @@ describe("the fetched pages the builder reads", () => {
 
   it("reads an older fetch.json, which lists no pages, from the slice folders and not a later fetch's", () => {
     const stopped = "fetch-2027-01-07T00-00-00-000Z/monsters/page-000.json";
-    withFolder({ "fetch.json": { lang: "fr" }, "monsters/page-000.json": ASK, "spells/page-000.json": ASK, [stopped]: ASK }, (folder) => {
+    const old = { lang: "fr", requests: 2, fetchedAt: new Date(Date.now() + 60_000).toISOString() };
+    withFolder({ "fetch.json": old, "monsters/page-000.json": ASK, "spells/page-000.json": ASK, [stopped]: ASK }, (folder) => {
       expect(fetchedPages(folder, "fr")).toEqual([join(folder, "monsters/page-000.json"), join(folder, "spells/page-000.json")]);
+    });
+  });
+
+  it("refuses an older fetch.json beside pages left from another fetch: more pages than requests, or newer ones", () => {
+    const old = { lang: "fr", requests: 1, fetchedAt: "2026-11-01T00:00:00.000Z" };
+    withFolder({ "fetch.json": old, "monsters/page-000.json": ASK, "monsters/page-001.json": ASK }, (folder) => {
+      expect(() => fetchedPages(folder, "fr")).toThrow(/counts 1 requests but 2 pages/);
+    });
+    withFolder({ "fetch.json": old, "monsters/page-000.json": ASK }, (folder) => {
+      // Written now, a month after that fetch finished: a later fetch that stopped partway.
+      expect(() => fetchedPages(folder, "fr")).toThrow(/was written after/);
+      const then = new Date("2026-10-31T23:59:00.000Z");
+      utimesSync(join(folder, "monsters/page-000.json"), then, then);
+      expect(fetchedPages(folder, "fr")).toHaveLength(1);
     });
   });
 });
