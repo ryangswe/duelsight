@@ -7,7 +7,6 @@
 // not the video site's. The logic is in controller.ts.
 
 import { loadImage } from "../images/chain.js";
-import type { Settings } from "../settings/schema.js";
 import { createSettingsCore, LAST_GOOD_KEY } from "../../vendor/cardvision-browser/host-settings.js";
 import { SETTINGS_SCHEMA } from "../settings/store.js";
 import { forgetDetails, loadDetails, sha256Hex } from "../details/cache.js";
@@ -19,7 +18,7 @@ import { SETTINGS_URL } from "../constants.js";
 import type { CardTable } from "./card-data.js";
 import { connectTooltipFrame, TooltipController } from "./controller.js";
 import { frameHasShape, type ShapeWindow } from "./frame-shape.js";
-import { readStartInputs } from "./start.js";
+import { followSettings, readStartInputs } from "./start.js";
 import { FACTS_CHANNEL, parseCardFacts, type TooltipOut } from "../shared/messages.js";
 
 declare const __DEV__: boolean;
@@ -54,6 +53,14 @@ if (__DEV__) {
     cards: () => fetchJson("data/cards.json"),
     settings: () => settingsCore.read(),
   });
+  const settings = followSettings(
+    () => settingsCore.read(),
+    (next) => {
+      controller.setSettings(next);
+      syncDetails();
+    },
+    startSettings,
+  );
   const controller = new TooltipController({
     elements: {
       root: $("card"),
@@ -71,7 +78,11 @@ if (__DEV__) {
       bitmap.close();
       return size;
     },
-    requestRefresh: () => void chrome.runtime.sendMessage({ kind: "settings:refresh" }).catch(() => undefined),
+    requestRefresh: () => {
+      void chrome.runtime.sendMessage({ kind: "settings:refresh" }).catch(() => undefined);
+      // No settings yet (the start read failed): try storage again for each card shown.
+      settings.rereadIfMissing();
+    },
     requestFacts: (releaseId, cardId) => factsChannel.postMessage({ want: true, releaseId, cardId }),
     createObjectURL: (blob) => URL.createObjectURL(blob),
     revokeObjectURL: (url) => URL.revokeObjectURL(url),
@@ -114,10 +125,9 @@ if (__DEV__) {
     await readDetailsOn(chrome.storage.local).catch(() => true),
     await readCardLanguage(chrome.storage.local).catch(() => "auto"),
   );
-  let settingsNow: Settings | null = startSettings;
   // No details file while the settings could not be read.
   const syncDetails = (): void => {
-    if (settingsNow) details.sync(settingsNow);
+    if (settings.now) details.sync(settings.now);
   };
   post = connectTooltipFrame({ win: window, framed, parentOrigin, dev: __DEV__ }, controller);
   if (!post) return;
@@ -125,15 +135,8 @@ if (__DEV__) {
   syncDetails();
   chrome.storage.onChanged.addListener((changes, area) => {
     if (area === "local" && LAST_GOOD_KEY in changes) {
-      settingsCore.read().then(
-        (e) => {
-          controller.setSettings(e.settings);
-          settingsNow = e.settings;
-          syncDetails();
-        },
-        // Unreadable now: the settings in effect stay until the next change.
-        () => undefined,
-      );
+      // Unreadable now: the settings in effect stay until the next change (or, with none, the next card).
+      settings.reread();
     }
     if (area === "local" && DETAILS_KEY in changes) {
       details.detailsOn = changes[DETAILS_KEY]?.newValue !== false;

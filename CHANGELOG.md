@@ -20,7 +20,7 @@ follow in the cardvision toolkit's hover spec (`vendor/cardvision-browser/hover-
   were downloaded ahead until the settings next changed, about an hour later.
 - **The tooltip starts even when its card list or the stored settings cannot be read**: with the
   names the video's card recognition sends, and, when the settings cannot be read, the card's name
-  alone (no picture, no details) until the settings file is next fetched, within about an hour.
+  alone (no picture, no details) until a read works; it reads them again for each card shown.
   Before, either failure kept the tooltip from appearing on that page, with no message.
 
 ### For maintainers
