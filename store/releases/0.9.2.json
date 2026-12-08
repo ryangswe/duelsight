@@ -1,0 +1,21 @@
+{
+  "version": "0.9.2",
+  "chrome": {
+    "submit": "auto",
+    "publish": "default"
+  },
+  "firefox": {
+    "releaseNotes": {
+      "en-US": "0.9.2/amo-release-notes.en-US.md"
+    },
+    "approvalNotes": "0.9.2/amo-approval-notes.md"
+  },
+  "permissionsChanged": false,
+  "before": [
+    {
+      "url": "https://cdn.duelsight.com/privacy.html",
+      "sha256": "7a71b34424a917e3c8fadc55b18a95c22033a1773c9279c3b32402d484e19fc6",
+      "why": "PRIVACY.md changed in 0.9.2 (the card details file is downloaded again when the browser has no room to keep it): the privacy page the stores link to must be this version's (node scripts/privacy-page.mjs)"
+    }
+  ]
+}
