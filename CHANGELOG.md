@@ -19,7 +19,8 @@ follow in the cardvision toolkit's hover spec (`vendor/cardvision-browser/hover-
   Before, a fetch that stopped partway (or pages left from an older fetch) built a file with
   English in place of the missing cards, ready to publish. `scripts/yugipedia-fetch.mjs` writes
   each fetch to a folder of its own (`fetch-<time>/`) and `fetch.json`, naming its pages, last,
-  so the last finished fetch stays usable; each request gives up after 60 s.
+  so the last finished fetch stays usable; each request gives up after 60 s. A folder fetched
+  before this change builds when its pages are as many as its requests and none is newer.
 
 ## [0.9.1] - 2026-12-07
 
