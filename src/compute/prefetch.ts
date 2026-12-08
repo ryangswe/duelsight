@@ -12,7 +12,8 @@
 //   - Nothing is fetched with `namesOnly`, with no source, or for a card the release in effect
 //     does not have. The settings are read when first needed and again after they change in
 //     storage (`settingsChanged`, as the tooltip does): a change to names only stops the fetching,
-//     and a new picture address is fetched for the cards named after it.
+//     and a new picture address is fetched for the cards named after it. A read that fails is not
+//     kept: the next card named reads them again.
 //   - Each address is fetched once per compute frame (a frame made again starts over), at most
 //     PREFETCH_PER_ANALYSIS new ones per analysis, PREFETCH_IN_FLIGHT at a time, and
 //     PREFETCH_LIMIT in all: a duel's cards, not a whole video's.
@@ -78,7 +79,7 @@ export class PrefetchHealth {
 }
 
 export interface PrefetchDeps {
-  /** The settings in effect (read once, when first needed); null: none could be read. */
+  /** The settings in effect (read when first needed, and again after a read that failed); null: none to use. */
   settings(): Promise<Pick<Settings, "namesOnly" | "primary" | "fallbacks"> | null>;
   /** The card for an id in the release in effect, or null. */
   card(id: string): Promise<CardRef | null>;
@@ -137,7 +138,20 @@ export function createPrefetcher(deps: PrefetchDeps): Prefetcher {
   const queue: Array<{ id: string; analysis: number }> = [];
   let analyses = 0;
   let inFlight = 0;
-  let settings: Promise<Pick<Settings, "namesOnly" | "primary" | "fallbacks"> | null> | null = null;
+  /** The settings read (null: none stored); undefined while a read failed. A failed read is not
+   *  kept: the next card named reads them again, as the tooltip would. */
+  type SettingsRead = Promise<Pick<Settings, "namesOnly" | "primary" | "fallbacks"> | null | undefined>;
+  let settings: SettingsRead | null = null;
+  const readSettings = (): SettingsRead => {
+    if (settings === null) {
+      const read: SettingsRead = deps.settings().catch(() => {
+        if (settings === read) settings = null;
+        return undefined;
+      });
+      settings = read;
+    }
+    return settings;
+  };
   /** Consecutive failures per source, since the settings were last read. */
   const health = new PrefetchHealth();
   /** Bumped when the settings are read again: a fetch from before then does not count. */
@@ -161,8 +175,12 @@ export function createPrefetcher(deps: PrefetchDeps): Prefetcher {
     const fetchedIn = generation;
     let ok = false;
     try {
-      settings ??= deps.settings().catch(() => null);
-      const [effective, card] = await Promise.all([settings, deps.card(id)]);
+      const [effective, card] = await Promise.all([readSettings(), deps.card(id)]);
+      if (effective === undefined) {
+        // The settings could not be read: this card may be fetched when an analysis names it again.
+        seenIds.delete(id);
+        return;
+      }
       if (!effective || !card) return;
       target = firstSource(effective, card, health);
       if (target === null || seenUrls.has(target.url) || started.length >= PREFETCH_LIMIT) {

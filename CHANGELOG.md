@@ -13,9 +13,15 @@ follow in the cardvision toolkit's hover spec (`vendor/cardvision-browser/hover-
 - **When the browser cannot keep the card details file** (its storage full), the details panel
   uses the file it downloaded instead of showing no details; it is downloaded again the next time
   a page loads the tooltip. Before, it was thrown away and downloaded again at each settings read
-  as well. Older files' copies
-  are deleted before the new one is kept, which makes room, and a download that takes more than
-  5 minutes stops, so the next settings read can start a new one.
+  as well. Older files' copies are deleted before the new one is kept, which makes room, and a
+  download that takes more than 5 minutes stops, so the next settings read can start a new one.
+- **When the settings cannot be read from the browser's storage for a moment**, the pictures of
+  the cards named on the video are downloaded ahead again from the next card named. Before, none
+  were downloaded ahead until the settings next changed, about an hour later.
+- **The tooltip starts even when its card list or the stored settings cannot be read**: with the
+  names the video's card recognition sends, and, when the settings cannot be read, the card's name
+  alone (no picture, no details) until the settings file is next fetched, within about an hour.
+  Before, either failure kept the tooltip from appearing on that page, with no message.
 
 ### For maintainers
 

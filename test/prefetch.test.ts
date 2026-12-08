@@ -193,6 +193,18 @@ describe("fetching ahead", () => {
     expect(noSettings.fetched).toEqual([]);
   });
 
+  it("reads the settings again after a read that failed, and fetches the card named then once it is named again", async () => {
+    let reads = 0;
+    const s = setup({ settings: async () => (++reads === 1 ? Promise.reject(new Error("storage busy")) : SETTINGS) });
+    s.p.onAnalysis(analysis(["1"]));
+    await flush();
+    expect(s.fetched).toEqual([]);
+    s.p.onAnalysis(analysis(["1", "2"]));
+    await flush();
+    expect(reads).toBe(2);
+    expect(s.fetched.map((f) => f.url).sort()).toEqual([`${FIXTURE_CDN}/art/full/1.jpg`, `${FIXTURE_CDN}/art/full/2.jpg`]);
+  });
+
   it("asks once for a picture that failed or was refused, however many analyses name it again", async () => {
     let calls = 0;
     const failing = setup({ fetch: async () => (calls++, Promise.reject(new Error("offline"))) });

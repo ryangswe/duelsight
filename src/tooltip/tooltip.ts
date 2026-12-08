@@ -19,6 +19,7 @@ import { SETTINGS_URL } from "../constants.js";
 import type { CardTable } from "./card-data.js";
 import { connectTooltipFrame, TooltipController } from "./controller.js";
 import { frameHasShape, type ShapeWindow } from "./frame-shape.js";
+import { readStartInputs } from "./start.js";
 import { FACTS_CHANNEL, parseCardFacts, type TooltipOut } from "../shared/messages.js";
 
 declare const __DEV__: boolean;
@@ -44,12 +45,15 @@ if (__DEV__) {
   (window as unknown as { __duelsightTooltipDebug: () => unknown }).__duelsightTooltipDebug = () => ({ timings });
 }
 
-void (async () => {
+(async () => {
   const framed = window.parent !== window;
   const parentOrigin = location.ancestorOrigins?.[0] ?? null;
   const factsChannel = new BroadcastChannel(FACTS_CHANNEL);
   const settingsCore = createSettingsCore(SETTINGS_SCHEMA, chrome.storage.local);
-  const [cards, effective] = await Promise.all([fetchJson("data/cards.json"), settingsCore.read()]);
+  const { cards, settings: startSettings } = await readStartInputs({
+    cards: () => fetchJson("data/cards.json"),
+    settings: () => settingsCore.read(),
+  });
   const controller = new TooltipController({
     elements: {
       root: $("card"),
@@ -85,7 +89,8 @@ void (async () => {
         }
       : {}),
   });
-  controller.setSettings(effective.settings);
+  // Unreadable settings: names alone (the controller's state before any settings) until a read works.
+  if (startSettings) controller.setSettings(startSettings);
   // Facts of a remote release's cards come from a compute frame over this channel, never through
   // the page (the page can post `card` messages to this frame, not here).
   factsChannel.onmessage = (event: MessageEvent) => {
@@ -109,31 +114,38 @@ void (async () => {
     await readDetailsOn(chrome.storage.local).catch(() => true),
     await readCardLanguage(chrome.storage.local).catch(() => "auto"),
   );
-  const syncDetails = (settings: Settings): void => details.sync(settings);
-  let settingsNow = effective.settings;
+  let settingsNow: Settings | null = startSettings;
+  // No details file while the settings could not be read.
+  const syncDetails = (): void => {
+    if (settingsNow) details.sync(settingsNow);
+  };
   post = connectTooltipFrame({ win: window, framed, parentOrigin, dev: __DEV__ }, controller);
   if (!post) return;
   const send = post;
-  syncDetails(settingsNow);
+  syncDetails();
   chrome.storage.onChanged.addListener((changes, area) => {
     if (area === "local" && LAST_GOOD_KEY in changes) {
-      void settingsCore.read().then((e) => {
-        controller.setSettings(e.settings);
-        settingsNow = e.settings;
-        syncDetails(settingsNow);
-      });
+      settingsCore.read().then(
+        (e) => {
+          controller.setSettings(e.settings);
+          settingsNow = e.settings;
+          syncDetails();
+        },
+        // Unreadable now: the settings in effect stay until the next change.
+        () => undefined,
+      );
     }
     if (area === "local" && DETAILS_KEY in changes) {
       details.detailsOn = changes[DETAILS_KEY]?.newValue !== false;
-      syncDetails(settingsNow);
+      syncDetails();
     }
     if (area === "local" && CARD_LANGUAGE_KEY in changes) {
       details.cardLanguage = parseCardLanguage(changes[CARD_LANGUAGE_KEY]?.newValue);
-      syncDetails(settingsNow);
+      syncDetails();
     }
   });
   // The browser's language changed: on Automatic, the details follow it.
-  window.addEventListener("languagechange", () => syncDetails(settingsNow));
+  window.addEventListener("languagechange", () => syncDetails());
   // The pill's size follows its text's layout (fonts can arrive late).
   const pill = $("pill");
   new ResizeObserver(() => {
@@ -148,4 +160,8 @@ void (async () => {
   // The background fetches the settings file when it is due (at most once an hour).
   void chrome.runtime.sendMessage({ kind: "settings:refresh" }).catch(() => undefined);
   send({ kind: "ready" });
-})();
+})().catch((error: unknown) => {
+  // Anything else that stops the frame before it is ready is reported, not swallowed: the content
+  // script shows no tooltip without "ready", and this is where to look.
+  console.error("DuelSight tooltip: could not start", error);
+});
