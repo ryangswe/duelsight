@@ -111,8 +111,9 @@ From the release after 0.8.1, a release tag (`v<version>`) runs
 toolkit's template (`browser/templates/store-release.yml` at riftsight-vision ba64709, steps in its
 `docs/store-uploads.md`), with the changes the template allows: every `uses:` pinned to a
 commit, the build step (`npm run vendor-check && npm run store:build`) and the linter's version
-(web-ext 10.8.0, moved together with `store/lint-baseline.json`). Its build job builds and checks
-the packages; its upload job waits for the owner's approval in the `store` environment and runs
+(web-ext 10.8.0, moved together with `store/lint-baseline.json`), and one the template does not
+have yet: `timeout-minutes` on both jobs (30 and 40), as in riftsight-vision#190. Its build job builds
+and checks the packages; its upload job waits for the owner's approval in the `store` environment and runs
 no npm.
 
 - `npm run store:build` ([scripts/store-build.mjs](scripts/store-build.mjs)) writes
