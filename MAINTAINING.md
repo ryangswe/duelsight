@@ -106,15 +106,18 @@ Approving each upload, the listings and every declaration in either store's dash
 
 ### The store workflow
 
-From the release after 0.8.1, a release tag (`v<version>`) runs
-[.github/workflows/store-release.yml](.github/workflows/store-release.yml): the cardvision
-toolkit's template (`browser/templates/store-release.yml` at riftsight-vision ba64709, steps in its
-`docs/store-uploads.md`), with the changes the template allows: every `uses:` pinned to a
-commit, the build step (`npm run vendor-check && npm run store:build`) and the linter's version
-(web-ext 10.8.0, moved together with `store/lint-baseline.json`), and one the template does not
-have yet: `timeout-minutes` on both jobs (30 and 40), as in riftsight-vision#190. Its build job builds
-and checks the packages; its upload job waits for the owner's approval in the `store` environment and runs
-no npm.
+From 0.9.2, merging the version pull request releases it:
+[.github/workflows/extension-release.yml](.github/workflows/extension-release.yml) tags
+`v<version>`, makes the GitHub release and starts
+[.github/workflows/store-release.yml](.github/workflows/store-release.yml) on the tag. Both are
+the cardvision toolkit's templates (`browser/templates/` at riftsight-vision dbccfcb, steps in its
+`docs/store-uploads.md`, "Release on merge"), with the lines they mark PRODUCT: the repository's
+name, and the build step (`npm run vendor-check && npm run store:build`). It acts when the
+version has no tag, `store/releases/<version>.json` exists and CHANGELOG.md has a dated section for
+the version ([docs/store-listing.md](docs/store-listing.md#before-a-release), step 4). The
+release workflow's build job builds and checks the packages, its release-assets job attaches them
+to the GitHub release, and its upload job waits for the owner's approval in the `store` environment
+and runs no npm. Releases before 0.9.2 were tagged by hand.
 
 - `npm run store:build` ([scripts/store-build.mjs](scripts/store-build.mjs)) writes
   `out/chrome.zip`, `out/firefox.zip` and `out/firefox-source.zip`. It checks the card release
@@ -131,9 +134,9 @@ no npm.
   one of two modes (`store-upload.mjs check --pull-request`):
   - `release`, while that tag does not exist yet, or when the pull request changes that version's
     release file, its notes or its row in `cdn/RUNTIMES.json` (a fix before tagging again): the
-    release's checks, but a `before` address that is not live yet is a warning, not a failure
-    (`BEFORE_ON_PULL_REQUEST: warn`: the privacy page is published after the merge). The tag's
-    build job and the upload job still hold the release until it is live.
+    release's checks, and a `before` address that is not live yet fails them
+    (`BEFORE_ON_PULL_REQUEST: fail`: merging releases the version, so the privacy page is published
+    before it and the check run again). The tag's build job and the upload job check it again.
   - `released` otherwise: the pull request is not that release. The packages are built with
     `npm run store:build -- --warn-runtimes-row`, linted and checked against
     `store/permissions.json`. Where this commit no longer matches the version's row in
@@ -147,9 +150,9 @@ no npm.
 
 Red means do not merge. A pull request check fails on nothing but what that pull request can fix.
 Anything that has to wait for the merge is a warning on the pull request, and is enforced at the tag
-or the upload. The store check above works this way: a privacy page that is not live yet is a
-warning on the pull request, and the tag's build job and the upload job hold the release until it is
-live.
+or the upload. The one exception is the store check's `before` addresses: merging the version pull
+request releases it, so a privacy page that is not live yet fails that check, and the page is
+published before the merge.
 
 ## A core-model refresh
 

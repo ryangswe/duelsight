@@ -1,8 +1,8 @@
 # SPDX-License-Identifier: Apache-2.0
 #
 # The cardvision toolkit's template (browser/templates/store-check.yml at riftsight-vision 83bde6d),
-# with the build step marked PRODUCT and BEFORE_ON_PULL_REQUEST `warn` (DuelSight publishes its
-# privacy page after the merge).
+# with the build step marked PRODUCT and BEFORE_ON_PULL_REQUEST `fail`: merging the version pull
+# request releases it (extension-release.yml), so the privacy page is published before that merge.
 #
 # The store release's build and checks on every pull request, before any tag: copy this file to
 # .github/workflows/store-check.yml beside store-release.yml. See the toolkit's
@@ -49,7 +49,7 @@ env:
   # status check: the pull request then cannot be merged until the address is live (re-run the job
   # once it is), so the tag is not made too early. Keep `warn` when the address is published after
   # the merge: the tag's build job fails until it is live, and is run again then.
-  BEFORE_ON_PULL_REQUEST: warn
+  BEFORE_ON_PULL_REQUEST: fail
 
 jobs:
   store-check:
