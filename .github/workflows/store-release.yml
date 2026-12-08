@@ -125,8 +125,9 @@ jobs:
     # repository under GitHub Enterprise whose `store` environment has its required reviewer.
     if: (github.event_name == 'push' || inputs.upload) && !github.event.repository.private
     runs-on: ubuntu-latest
-    # Counted from the approval, not while the job waits for it. About a minute in practice.
-    timeout-minutes: 15
+    # Counted from the approval, not while the job waits for it. About a minute in practice; the
+    # store tool itself waits up to 15 minutes for Mozilla's validation and 5 for Chrome's.
+    timeout-minutes: 40
     environment: store
     # One upload at a time: a second Chrome upload would cancel the first one's review.
     concurrency:
