@@ -25,6 +25,13 @@ follow in the cardvision toolkit's hover spec (`vendor/cardvision-browser/hover-
 
 ### For maintainers
 
+- **Merging the version pull request releases it** (from 0.9.2): the toolkit's release-on-merge
+  workflow tags the version, makes its GitHub release with the packages attached, and starts the
+  store upload, which still waits for the owner's approval. The store workflow is the toolkit's
+  current template, with a deadline on every job, and the pull request's store check fails while
+  the privacy page it waits for is not live ([MAINTAINING.md](MAINTAINING.md#the-store-workflow)).
+  A daily workflow compares both stores with the newest release file and fails when a store shows
+  a version it should not (decision cardvision-hq#136).
 - The CDN publishing tool moves to cardvision 0.16.0 (`cdn/requirements.txt`), which refuses a
   settings file that is behind the live one, dry runs included. A rollback now passes
   `--allow-settings-change "REASON"` ([MAINTAINING.md](MAINTAINING.md), step 7). The vendored

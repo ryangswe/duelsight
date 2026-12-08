@@ -41,7 +41,8 @@ From 0.8.2, the packages go to both stores through the release workflow
 hand:
 
 1. **The version pull request** bumps `version` in `package.json`, adds the version's row to the
-   table above and its `[<version>] - unreleased` entry to [CHANGELOG.md](../CHANGELOG.md), and adds
+   table above and its `## [<version>] - <date>` section to [CHANGELOG.md](../CHANGELOG.md) (the
+   date it will be merged, in UTC: correct it before merging on another day), and adds
    `store/releases/<version>.json` with its Firefox notes beside it in `store/releases/<version>/`
    (the release notes for viewers, and the notes to Mozilla's reviewers). It also adds the version's
    row to `cdn/RUNTIMES.json` (`npm run store:build` refuses a version without one), and the opening
@@ -58,12 +59,13 @@ hand:
      and submits.
 
    [store-check.yml](../.github/workflows/store-check.yml) builds and checks both packages on that
-   pull request (the tests, the vendor check, Mozilla's linter and the toolkit's store check). The
-   `before` addresses are warnings there until they are live; nothing uploads before they are.
+   pull request (the tests, the vendor check, Mozilla's linter and the toolkit's store check). It
+   fails while a `before` address is not live yet: merging releases the version, so the privacy
+   page is published before it (step 2), then the check is run again. Red means do not merge.
    Locally, `npm run store:build` writes `out/chrome.zip`, `out/firefox.zip` and
    `out/firefox-source.zip`, after checking the card release against `cdn/RUNTIMES.json`, and checks
    the source archive's round trip.
-2. **The privacy page**, when PRIVACY.md changed: `node scripts/privacy-page.mjs --out <folder
+2. **The privacy page**, when PRIVACY.md changed, before the merge: `node scripts/privacy-page.mjs --out <folder
    outside the repository>`, then `cardvision cdn publish --page <that folder>/privacy.html` and
    `verify` (owner's step: [cdn/README.md](../cdn/README.md)). Firefox Add-ons wants the text
    pasted, not a link: paste PRIVACY.md again there (see [Firefox Add-ons](#firefox-add-ons-addonsmozillaorg)).
@@ -77,10 +79,18 @@ hand:
 
    Every link in the listing and the privacy page must resolve: a reviewer who clicks a dead link
    may reject the item.
-4. **The tag and the run.** After the version pull request is merged, the owner tags `v<version>`
-   on main. The tag's push runs the build job, and the upload job waits for the owner's approval
-   on the run page (the `store` environment). Approving it uploads. To sign in to both stores and
-   read them with nothing uploaded, as for 0.8.2:
+4. **The merge and the run.** Merging the version pull request runs
+   [extension-release.yml](../.github/workflows/extension-release.yml): it tags `v<version>` on
+   main, makes the GitHub release (the version's CHANGELOG section is its notes) and starts the
+   release workflow on the tag. Nobody pushes the tag by hand. The merge releases nothing when the
+   release file or the dated CHANGELOG section is missing, or the version already has a tag; the
+   run's summary says which, and the next merge that supplies it releases the version. It also
+   stops before the tag, with nothing written, while the privacy page is not live with the bytes
+   the release file pins: publish it, then re-run that run. In the
+   release workflow's run, the build job builds and checks the packages, the release-assets job
+   attaches them to the GitHub release with `SHA256SUMS` and the release record, and the upload
+   job waits for the owner's approval on the run page (the `store` environment). Approving it
+   uploads. To sign in to both stores and read them with nothing uploaded, as for 0.8.2:
    1. reject that waiting upload job (one upload job runs at a time, and a job waiting for
       approval may hold the slot);
    2. "Run workflow" on the tag (Use workflow from: the tag) with `upload` and `precheck_only`
@@ -101,8 +111,7 @@ hand:
    zips against the hashes in the run's build log (and the artifact's `hashes.json`), then keep
    them with a `SHA256SUMS`, the privacy page and PRIVACY.md as released, and the release and
    reviewer notes from `store/releases/<version>/`.
-6. **After both are live**, a pull request records the dates in the table above and in
-   CHANGELOG.md.
+6. **After both are live**, a pull request records the dates in the table above.
 
 ## Package tab
 
