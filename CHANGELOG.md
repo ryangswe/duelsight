@@ -11,8 +11,9 @@ follow in the cardvision toolkit's hover spec (`vendor/cardvision-browser/hover-
 ### Fixed
 
 - **When the browser cannot keep the card details file** (its storage full), the details panel
-  uses the file it downloaded instead of showing no details; it is downloaded again in the next
-  tab. Before, it was thrown away and downloaded again at each settings read. Older files' copies
+  uses the file it downloaded instead of showing no details; it is downloaded again the next time
+  a page loads the tooltip. Before, it was thrown away and downloaded again at each settings read
+  as well. Older files' copies
   are deleted before the new one is kept, which makes room, and a download that takes more than
   5 minutes stops, so the next settings read can start a new one.
 
