@@ -24,3 +24,52 @@ export async function readStartInputs(deps: StartDeps): Promise<{ cards: unknown
   ]);
   return { cards, settings };
 }
+
+export interface SettingsFollower {
+  /** The settings in effect, or null (names alone) while none could be read. */
+  readonly now: Settings | null;
+  /** Read the stored settings again (they changed). A read is applied only if no later read has
+   *  been, so a slow older read never replaces a newer one. A read that fails changes nothing. */
+  reread(): void;
+  /** While there are no settings, read them again, unless a read is already under way. The
+   *  tooltip calls it for each card it shows: the stored copy may not change for an hour or more
+   *  (the background refreshes at most once an hour, and stores nothing when a fetch fails). */
+  rereadIfMissing(): void;
+}
+
+/** Keeps the tooltip's settings current after the start: `apply` gets each read that is applied. */
+export function followSettings(
+  read: () => Promise<{ settings: Settings }>,
+  apply: (settings: Settings) => void,
+  start: Settings | null,
+): SettingsFollower {
+  let now = start;
+  let latest = 0;
+  let applied = 0;
+  let pending = false;
+  const reread = (): void => {
+    const mine = ++latest;
+    pending = true;
+    read().then(
+      (e) => {
+        if (mine === latest) pending = false;
+        if (mine < applied) return;
+        applied = mine;
+        now = e.settings;
+        apply(e.settings);
+      },
+      () => {
+        if (mine === latest) pending = false;
+      },
+    );
+  };
+  return {
+    get now() {
+      return now;
+    },
+    reread,
+    rereadIfMissing: () => {
+      if (now === null && !pending) reread();
+    },
+  };
+}
