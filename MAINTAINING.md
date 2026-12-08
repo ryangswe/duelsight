@@ -118,6 +118,12 @@ the version ([docs/store-listing.md](docs/store-listing.md#before-a-release), st
 release workflow's build job builds and checks the packages, its release-assets job attaches them
 to the GitHub release, and its upload job waits for the owner's approval in the `store` environment
 and runs no npm. Releases before 0.9.2 were tagged by hand.
+[.github/workflows/store-status.yml](.github/workflows/store-status.yml), the toolkit's template
+unchanged, compares both stores with the newest release file every day. It reads public pages
+alone, needs no credential, and fails (GitHub emails the owner) when a store shows a version newer
+than the newest release file, a version that went back, or none after a takedown. A version older
+than the newest release file is a note, not a failure: still in review. After a deliberate
+rollback, delete its saved state (Actions, Caches) so the next run starts again.
 
 - `npm run store:build` ([scripts/store-build.mjs](scripts/store-build.mjs)) writes
   `out/chrome.zip`, `out/firefox.zip` and `out/firefox-source.zip`. It checks the card release
