@@ -30,6 +30,9 @@ follow in the cardvision toolkit's hover spec (`vendor/cardvision-browser/hover-
   each fetch to a folder of its own (`fetch-<time>/`) and `fetch.json`, naming its pages, last,
   so the last finished fetch stays usable; each request gives up after 60 s. A folder fetched
   before this change builds when its pages are as many as its requests and none is newer.
+- `scripts/fetch-release.mjs` gives each try at the release zip 2 minutes, and the store release
+  jobs and the CI build job stop after 15 minutes (each takes about one), so a stalled download
+  no longer holds a job for GitHub's six-hour default.
 
 ## [0.9.1] - 2026-12-07
 
