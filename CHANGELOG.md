@@ -19,9 +19,9 @@ follow in the cardvision toolkit's hover spec (`vendor/cardvision-browser/hover-
   the cards named on the video are downloaded ahead again from the next card named. Before, none
   were downloaded ahead until the settings next changed, about an hour later.
 - **The tooltip starts even when its card list or the stored settings cannot be read**: with the
-  names the video's card recognition sends, and, while the settings cannot be read, the card's
-  name alone (no picture, no details) until they can. Before, either failure kept the tooltip from
-  appearing on that page, with no message.
+  names the video's card recognition sends, and, when the settings cannot be read, the card's name
+  alone (no picture, no details) until the settings file is next fetched, within about an hour.
+  Before, either failure kept the tooltip from appearing on that page, with no message.
 
 ### For maintainers
 
