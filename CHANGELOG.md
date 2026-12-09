@@ -10,6 +10,9 @@ follow in the cardvision toolkit's hover spec (`vendor/cardvision-browser/hover-
 
 ### For maintainers
 
+- The CDN publishing tool moves to cardvision 0.16.1 (`cdn/requirements.txt`). Its
+  `cdn publish-release` refuses a refresh verdict that names a different release than the one
+  being published. After pulling, rebuild the tool's environment as `cdn/README.md` describes.
 - The tests workflow's ffmpeg install step stops on any failed command, including one inside a
   pipe, so an ffmpeg or ffprobe binary that can't run fails the step instead of passing it
   (the toolkit's riftsight-vision#193).
