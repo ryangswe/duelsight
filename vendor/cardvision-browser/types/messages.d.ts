@@ -1,6 +1,6 @@
 import type { IdentityRule } from "./identity.js";
 import type { LoadTimings } from "./load.js";
-import type { FrameAnalysis } from "./pipeline.js";
+import type { AmbientMode, FrameAnalysis } from "./pipeline.js";
 import type { ExecutionProvider } from "./providers.js";
 import type { AcceptRule } from "./recognizer.js";
 import type { TiltedRetrySettings } from "./tilt.js";
@@ -119,6 +119,15 @@ export type WorkerRequest = {
     /** False turns the tilted retry's watchdog off (default: on), as `geometricWatchdog` does
      *  for the stage. */
     tiltedWatchdog?: boolean;
+    /** Zero-OpenCV `spatial.bin` or `spatial.json` URL for mid-layer spatial-patch verification.
+     *  Requires no WebGPU and no OpenCV.js; loads after the release and joins between frames. */
+    spatialUrl?: string;
+    /** Expected SHA-256 of `spatial.bin` (verified on eager fetches and 200 OK Range fallbacks). */
+    spatialIndexSha256?: string;
+    /** True (default for HTTP URLs) uses HTTP 206 Range slicing; false fetches eagerly. */
+    spatialLazy?: boolean;
+    /** False turns the spatial stage watchdog off (default: on). */
+    spatialWatchdog?: boolean;
 }
 /** Load the geometric stage now, on a release this worker loaded without one (the session's
  *  `geometricLoad: "pointer"`). The fields are those of `load`; the load's `geometricWatchdog`
@@ -130,6 +139,13 @@ export type WorkerRequest = {
     geometricUrl: string;
     geometricDebug?: boolean;
     geometricManifestSha256?: string;
+}
+/** Load the zero-OpenCV spatial stage now on an already-loaded release (`spatialLoad: "pointer"`). */
+ | {
+    kind: "load-spatial";
+    spatialUrl: string;
+    spatialIndexSha256?: string;
+    spatialLazy?: boolean;
 } | {
     kind: "frame";
     /** The picture, already at analysis size (capture.ts). The worker closes it. */
@@ -158,6 +174,38 @@ export type WorkerRequest = {
      *  and only while nothing that changes an answer happened since; otherwise it analyzes
      *  this picture. The reply's analysis then has `reused: true`. */
     reuseOf?: number;
+    /** True runs recognition only on `focusGroup(faces, focus)` (pipeline.ts `AnalyzeOptions`). */
+    focusOnly?: boolean;
+    /** Controls off-pointer ambient recognition (`"off"` | `"boxes"` | `"recognized-idle"`). */
+    ambientMode?: AmbientMode;
+    /** False skips the Tracker and TemporalGate (`tracks` returns `{ shown: false, cards: [] }`). */
+    tracks?: boolean;
+    /** Positive luma MAD threshold enabling 8x6 Tile-Max MAD static-frame skip before detector. */
+    tileMadThreshold?: number;
+    /** Override forward seek discontinuity threshold in seconds. */
+    discontinuityForwardSec?: number;
+}
+/** Zero-detector lazy hover query against the worker's latest cached frame and detector boxes. */
+ | {
+    kind: "hover-cached";
+    videoTimeSec: number;
+    envelope: FrameEnvelope;
+    focus: {
+        x: number;
+        y: number;
+    } | null;
+    tilted?: boolean;
+    geometricScope?: "focus";
+    rotatedOutlines?: boolean;
+    ambientMode?: AmbientMode;
+    tracks?: boolean;
+}
+/** Phase-2 incremental ambient recognition slice (`ambientMode: "recognized-idle"`). */
+ | {
+    kind: "ambient-step";
+    videoTimeSec: number;
+    envelope: FrameEnvelope;
+    maxFaces?: number;
 };
 /** A frame result's `error` when the frame arrived while another was still being analyzed. */
 export declare const BUSY_ERROR = "busy";
@@ -211,6 +259,14 @@ export interface TiltedStatus {
     state: "off";
     reason: string;
 }
+/** The zero-OpenCV spatial stage's state: `loading`, `ready`, or `off`. */
+export interface SpatialStatus {
+    kind: "spatial-status";
+    state: "loading" | "ready" | "off";
+    reason: string | null;
+    bytes: number | null;
+    mode?: "range" | "eager" | null;
+}
 export type WorkerReply = {
     kind: "pong";
-} | ReleaseStatus | ReleaseProgress | FrameResult | GeometricStatus | TiltedStatus;
+} | ReleaseStatus | ReleaseProgress | FrameResult | GeometricStatus | SpatialStatus | TiltedStatus;

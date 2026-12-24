@@ -2,10 +2,10 @@ import { type AABB } from "./boxes.js";
 import type { AnalysisWidth } from "./capture.js";
 import { type GeometricScope, type MeasuredPacingOption, type SessionMode } from "./cadence.js";
 import { FrameScheduler } from "./frame-scheduler.js";
-import { type GeometricStatus, type ReleaseProgress, type ReleaseStatus, type TiltedStatus, type WorkerReply, type WorkerRequest } from "./messages.js";
+import { type GeometricStatus, type ReleaseProgress, type ReleaseStatus, type SpatialStatus, type TiltedStatus, type WorkerReply, type WorkerRequest } from "./messages.js";
 import { type FractionBox } from "./compute-messages.js";
 import { hoverAt } from "./hover-at.js";
-import type { FrameAnalysis } from "./pipeline.js";
+import type { AmbientMode, FrameAnalysis } from "./pipeline.js";
 import type { SessionStatus } from "./session.js";
 export type { FractionBox };
 /** The card shown at a position. */
@@ -84,6 +84,8 @@ export interface SessionCoreDeps {
     onAnalysis?(analysis: FrameAnalysis): void;
     /** The geometric stage's state changed. */
     onGeometricStatus?(status: GeometricStatus): void;
+    /** The zero-OpenCV spatial stage's state changed. */
+    onSpatialStatus?(status: SpatialStatus): void;
     /** The tilted retry was turned off for the session. */
     onTiltedStatus?(status: TiltedStatus): void;
     /** Replaceable for tests; `hoverAt` by default. */
@@ -109,12 +111,23 @@ export interface SessionCoreOptions {
     maxOtherBoxes?: number;
     /** The geometric stage was asked for: its status starts as "loading" (null otherwise). */
     geometric?: boolean;
+    /** The zero-OpenCV spatial stage was asked for: its status starts as "loading" (null otherwise). */
+    spatial?: boolean;
     /** True: named cards follow their outline on every frame (`SessionOptions.rotatedOutlines`).
      *  Default false. */
     rotatedOutlines?: boolean;
     /** "focus": each frame asks the geometric stage to verify only the faces at the pointer
      *  (`SessionOptions.geometricScope`). Throws unless the mode is "pointer". Default "all". */
     geometricScope?: GeometricScope;
+    /** True runs recognition only on the faces at the pointer (`focusGroup`) for 8-16x fewer embeddings.
+     *  Requires pointer mode (ignored in always-on mode). Default false. */
+    focusOnly?: boolean;
+    /** Controls off-pointer ambient recognition (`"off"` | `"boxes"` | `"recognized-idle"`). */
+    ambientMode?: AmbientMode;
+    /** False skips the Tracker and TemporalGate on hover-only frames. Default true. */
+    tracks?: boolean;
+    /** Positive luma MAD threshold enabling 8x6 Tile-Max MAD static-frame detector skip. */
+    tileMadThreshold?: number;
     /** Pace analysis from the measured analysis time (`SessionOptions.measuredPacing`). Off when
      *  absent. */
     measuredPacing?: MeasuredPacingOption;
@@ -147,6 +160,10 @@ export declare class SessionCore {
     private readonly maxOtherBoxes;
     private readonly rotatedOutlines;
     private readonly focusScope;
+    private readonly focusOnly;
+    private readonly ambientMode;
+    private readonly tracks;
+    private readonly tileMadThreshold;
     private readonly hitTest;
     private readonly pacer;
     /** `SessionCoreOptions.entryLook`; always false outside pointer mode. */
@@ -240,7 +257,7 @@ export declare class SessionCore {
     frame(requestId: number, bitmap: ImageBitmap, mediaTime: number): void;
     /** Is this capture a repeat of the picture the newest analyzed look was taken at? */
     private isStillRepeat;
-    /** A still repeat with no unverified face in the newest result has nothing to add. */
+    /** A still repeat with no unverified face needed for the current pointer has nothing to add. */
     private stillNeedsNothing;
     /** The capture for `requestId` failed. `retry`: the picture could not be had (not ready yet, or
      *  blank) and is looked at again after a back-off; otherwise a refusal, retried by nothing. */
@@ -337,6 +354,7 @@ export declare class SessionCore {
      *  otherwise), and the previous load's progress is dropped. Nothing else changes. */
     reloading(next: {
         geometric: boolean;
+        spatial?: boolean;
     }): void;
     /**
      * Focus scope: the pointer is on a face the stage applies to that the newest analysis did not

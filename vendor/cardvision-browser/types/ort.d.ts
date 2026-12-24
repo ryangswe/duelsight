@@ -5,10 +5,15 @@ export declare function ortWebVersion(): string;
 /**
  * Set the runtime's global options. `wasmPaths` is the URL of the folder that holds ONNX
  * Runtime's `.wasm` files (in a browser they are fetched from there; under Node, leave it out
- * and the package's own files are used).
+ * and the package's own files are used). Passing a folder prefix maps explicitly to this
+ * build's single `{ mjs, wasm }` pair (`jsep` in the default build serves both WebGPU and CPU
+ * WASM, eliminating the duplicate 13 MiB plain WASM file).
  */
 export declare function configureOrt(options?: {
-    wasmPaths?: string;
+    wasmPaths?: string | {
+        mjs?: string;
+        wasm?: string;
+    };
     wasmThreads?: number;
 }): void;
 /** The reasons collected since the last call, for an error message; the list is emptied. */

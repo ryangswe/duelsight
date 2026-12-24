@@ -7,10 +7,20 @@ import type { ExecutionProvider } from "./providers.js";
  * embedding depends on its own crop alone, so running in parts gives the same values.
  */
 export declare const EMBED_MAX_BATCH = 32;
+/** Single-pass output when a recognizer exposes both `embeddings` and mid-layer `spatial` `[N, C, H, W]`. */
+export interface SpatialBatchResult {
+    embeddings: Float32Array;
+    spatial: Float32Array;
+    channels: number;
+    gridH: number;
+    gridW: number;
+}
 /** What the frame recognition needs from an embedding model. Tests supply their own. */
 export interface BatchEmbedder {
     /** `n` preprocessed crops, concatenated, to `n` embeddings, concatenated in the same order. */
     embedBatch(data: Float32Array, n: number): Promise<Float32Array>;
+    /** Optional single-pass batch embedding + mid-layer spatial feature map `[n, C, H, W]`. */
+    embedBatchWithSpatial?(data: Float32Array, n: number): Promise<SpatialBatchResult>;
 }
 /**
  * Run `n` concatenated crops through `run`, at most `maxBatch` at a time, and concatenate the
@@ -26,6 +36,7 @@ export interface EmbedderSettings {
     /** Length of one embedding. */
     dim: number;
 }
+export declare const SPATIAL_OUTPUT_NAME = "spatial";
 export declare class Embedder implements BatchEmbedder {
     private readonly session;
     /** The execution provider that initialized. */
@@ -33,6 +44,8 @@ export declare class Embedder implements BatchEmbedder {
     private readonly settings;
     /** How long the session took to create and to run once, on `ep`. */
     readonly setup: SessionSetup;
+    /** Spatial shape `[C, H, W]` when the ONNX model also exposes a `spatial` output, else null. */
+    readonly spatialShape: readonly [number, number, number] | null;
     private constructor();
     /**
      * Create a session on the first of `providers` that initializes and returns embeddings of
@@ -43,6 +56,9 @@ export declare class Embedder implements BatchEmbedder {
     /** Embed `n` preprocessed crops (concatenated channel-first tensors). The model normalizes
      *  its output to unit length. */
     embedBatch(data: Float32Array, n: number): Promise<Float32Array>;
+    /** Single-pass embedding + mid-layer `spatial` feature map `[n, C, H, W]` (zero second ONNX run). */
+    embedBatchWithSpatial(data: Float32Array, n: number): Promise<SpatialBatchResult>;
     private run;
+    private runWithSpatial;
     release(): Promise<void>;
 }

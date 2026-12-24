@@ -2,8 +2,8 @@ import { type AABB } from "./boxes.js";
 import { type GeometricScope, type MeasuredPacingOption, type SessionMode } from "./cadence.js";
 import { type ClientBox, type FrameSource, pictureBox } from "./capture.js";
 import { type AnalysisState } from "./frame-scheduler.js";
-import type { GeometricStatus, ReleaseStatus } from "./messages.js";
-import type { FrameAnalysis } from "./pipeline.js";
+import type { GeometricStatus, ReleaseStatus, SpatialStatus } from "./messages.js";
+import type { AmbientMode, FrameAnalysis } from "./pipeline.js";
 import type { ExecutionProvider } from "./providers.js";
 export { type ClientBox, pictureBox };
 export { WORKER_RESTARTS } from "./worker-session.js";
@@ -53,6 +53,23 @@ export interface SessionOptions {
      *  applies to and did not verify on that analysis is not named until one verifies it. It needs
      *  `mode: "pointer"` (any other mode throws) and does nothing without `geometricUrl`. */
     geometricScope?: GeometricScope;
+    /** URL of a zero-OpenCV `spatial.json` settings document or `spatial.bin` index. Optional and
+     *  off by default. Requires no WebGPU and no OpenCV.js; `status().spatial` reports its state. */
+    spatialUrl?: string | URL;
+    /** Expected SHA-256 of `spatial.bin` (verified on eager fetches and 200 OK Range fallbacks). */
+    spatialIndexSha256?: string;
+    /** True (default for HTTP URLs) uses HTTP 206 Range slicing; false fetches eagerly. */
+    spatialLazy?: boolean;
+    /** False turns the spatial stage watchdog off (default: on). */
+    spatialWatchdog?: boolean;
+    /** True runs recognition only on the faces at the pointer (`focusGroup`) for 8-16x faster hover. */
+    focusOnly?: boolean;
+    /** Controls off-pointer ambient recognition (`"off"` | `"boxes"` | `"recognized-idle"`). */
+    ambientMode?: AmbientMode;
+    /** False skips the Tracker and TemporalGate on hover-only sessions. */
+    tracks?: boolean;
+    /** Positive luma MAD threshold enabling 8x6 Tile-Max MAD static-frame detector skip. */
+    tileMadThreshold?: number;
     /** Called whenever the status or what would be shown may have changed. */
     onUpdate?: () => void;
 }
@@ -97,6 +114,13 @@ export interface SessionStatus {
         state: GeometricStatus["state"];
         reason: string | null;
         bytes: number | null;
+    } | null;
+    /** The zero-OpenCV spatial stage's state as the worker last reported it; null when none was asked for. */
+    spatial?: {
+        state: SpatialStatus["state"];
+        reason: string | null;
+        bytes: number | null;
+        mode?: "range" | "eager" | null;
     } | null;
     /** The tilted retry: on when the release turns it on, off with the worker's reason once it is
      *  turned off for the session; null when the release does not turn it on. */
