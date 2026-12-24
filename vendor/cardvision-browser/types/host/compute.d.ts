@@ -19,7 +19,7 @@ export interface HostComputeEnv {
     createWorker(): WorkerLike;
     /** Called once, after the origin check passes; never for a page that gives null. */
     loadRequest: () => LoadRequest | Promise<LoadRequest>;
-    release?: Pick<ComputeFrameEnv, "chooseRelease" | "recordSkip" | "onDecision" | "onGeometricStatus">;
+    release?: Pick<ComputeFrameEnv, "chooseRelease" | "recordSkip" | "onDecision" | "onGeometricStatus" | "onSpatialStatus">;
     /** Read-only observers. `onShown` is called synchronously, before each shown card is posted, and
      *  receives the card that will be posted: it must not modify it. */
     observe?: Pick<ComputeFrameEnv, "onShown" | "onAnalysis">;
@@ -43,4 +43,14 @@ export declare const STANDARD_PRESET: Readonly<{
 export declare const GEOMETRIC_OPTIONS: Readonly<{
     geometricScope: "focus";
     geometricLoad: "pointer";
+}>;
+/** What `capabilities.spatialStage: true` adds to the preset: lazy load on earliest pointer. */
+export declare const SPATIAL_OPTIONS: Readonly<{
+    spatialLoad: "pointer";
+}>;
+/** What `capabilities.focusOnly: true` adds to the preset: pointer-only recognition + Tile-MAD skip + no tracker. */
+export declare const FOCUS_ONLY_OPTIONS: Readonly<{
+    focusOnly: true;
+    tracks: false;
+    tileMadThreshold: 4;
 }>;

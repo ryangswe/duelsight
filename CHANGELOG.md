@@ -10,6 +10,11 @@ follow in the cardvision toolkit's hover spec (`vendor/cardvision-browser/hover-
 
 ### For maintainers
 
+- The vendored browser runtime and shared hover host move from cardvision 0.15.0 to 0.17.0
+  (`9e5f4660bf77`, vendored with `--no-opencv`, dropping the unused 3.5 MB OpenCV.js files),
+  and the CDN publishing tool moves to `cardvision[cdn]==0.17.0` (`cdn/requirements.txt`).
+  The compute frame now also passes optional `releases[]` version-targeted CDN pointers to
+  `chooseRelease`.
 - The CDN publishing tool moves to cardvision 0.16.1 (`cdn/requirements.txt`). Its
   `cdn publish-release` refuses a refresh verdict that names a different release than the one
   being published. After pulling, rebuild the tool's environment as `cdn/README.md` describes.

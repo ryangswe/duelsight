@@ -1,6 +1,7 @@
 import { type GeometricStage, GeometricWatchdog } from "./geometric/stage.js";
 import type { LoadedRelease, LoadOptions } from "./load.js";
 import { type WorkerReply, type WorkerRequest } from "./messages.js";
+import type { SpatialStage } from "./spatial/stage.js";
 /** The pixels of a frame, as the pipeline takes them. */
 export interface FramePixels {
     data: Uint8ClampedArray;
@@ -27,12 +28,25 @@ export interface WorkerHostDeps<D extends VoteDevice = GPUDevice> {
         bytes: number;
         note: string | null;
     }>;
+    /** Open the zero-OpenCV spatial stage (`spatial.bin` or `spatial.json`). Optional for tests that
+     *  never ask for a spatial stage. Requires no WebGPU device and no OpenCV.js. */
+    openSpatial?(loaded: LoadedRelease, spatialUrl: string, opts: {
+        indexSha256?: string;
+        lazy?: boolean;
+        files?: Record<string, Blob>;
+    }): Promise<{
+        stage: SpatialStage;
+        bytes: number;
+        mode: "range" | "eager";
+    }>;
     /** Free a device the stage never took (its load failed). */
     releaseDevice(device: D): void;
     /** The frame's pixels, or null when they cannot be read. */
     readBitmap(bitmap: ImageBitmap): FramePixels | null;
     now?: () => number;
     watchdog?: GeometricWatchdog;
+    /** Watchdog for the spatial stage (default: 200 ms on 2 consecutive frames). */
+    spatialWatchdog?: GeometricWatchdog;
     /** The tilted retry's watchdog; by default one over the release's `budgetMs`. */
     tiltedWatchdog?: GeometricWatchdog;
 }

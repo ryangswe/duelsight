@@ -43,6 +43,10 @@ export interface ChooseDeps extends Omit<RemoteLoadDeps, "onDownloading"> {
     storage: SkipStorage;
     /** The settings in effect: their `release` field as written. */
     readReleaseField(): Promise<unknown>;
+    /** Optional version-targeted `releases[]` field from the settings in effect. When provided,
+     *  `parsePointers` picks the highest matching `minimumExtensionVersion` for `running` and
+     *  falls back to `readReleaseField()`. */
+    readReleasesField?(): Promise<unknown>;
     /** The running extension's version. */
     running: string;
     now(): number;

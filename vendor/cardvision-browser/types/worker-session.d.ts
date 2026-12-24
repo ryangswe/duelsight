@@ -1,7 +1,7 @@
 import type { AnalysisWidth } from "./capture.js";
 import { type GeometricScope, type MeasuredPacingOption, type SessionMode } from "./cadence.js";
-import type { GeometricStatus, WorkerReply, WorkerRequest } from "./messages.js";
-import type { FrameAnalysis } from "./pipeline.js";
+import type { GeometricStatus, SpatialStatus, WorkerReply, WorkerRequest } from "./messages.js";
+import type { AmbientMode, FrameAnalysis } from "./pipeline.js";
 import type { CardTable } from "./remote/card-table.js";
 import type { LoadRequest, ReleaseDecision, RemoteReleaseChoice } from "./remote/choose.js";
 import { type ReleasePointer } from "./remote/pointer.js";
@@ -16,9 +16,9 @@ export interface WorkerLike {
 }
 /** How many times a worker that stops after the release has loaded is started again. */
 export declare const WORKER_RESTARTS = 1;
-/** The load request without the geometric stage: what a restarted worker loads. */
+/** The load request without any verification stage: what a restarted worker loads. */
 export declare function plainLoad(request: LoadRequest): LoadRequest;
-/** When the geometric stage of a load request is loaded: with the release ("start"), or at the
+/** When the geometric or spatial stage of a load request is loaded: with the release ("start"), or at the
  *  host's first `pointed()` after the release is ready ("pointer"). */
 export type GeometricLoad = "start" | "pointer";
 /** The release in effect. */
@@ -49,6 +49,16 @@ export interface WorkerSessionEnv {
      *  and again after each `resume`.
      *  Until then frames are analyzed without it and its status is not "loading". */
     geometricLoad?: GeometricLoad;
+    /** When a load request's zero-OpenCV spatial stage loads: "start" (the default) or "pointer". */
+    spatialLoad?: GeometricLoad;
+    /** True runs recognition only on the faces at the pointer (`focusGroup`) for 8-16x fewer embeddings. */
+    focusOnly?: boolean;
+    /** Controls off-pointer ambient recognition (`"off"` | `"boxes"` | `"recognized-idle"`). */
+    ambientMode?: AmbientMode;
+    /** False skips the Tracker and TemporalGate on hover-only sessions. */
+    tracks?: boolean;
+    /** Positive luma MAD threshold enabling 8x6 Tile-Max MAD static-frame detector skip. */
+    tileMadThreshold?: number;
     /** Hold a shown card through short gaps (`SHOWN_HOLD`); off when absent. */
     hold?: ShownHold;
     /** True: named cards follow their outline (`SessionOptions.rotatedOutlines`). */
@@ -67,6 +77,8 @@ export interface WorkerSessionEnv {
     /** The geometric stage's state changed; also called with off / `worker-restarted` before a
      *  restarted worker loads, so that a restart can be told from the runtime turning the stage off. */
     onGeometricStatus?(status: GeometricStatus): void;
+    /** The zero-OpenCV spatial stage's state changed. */
+    onSpatialStatus?(status: SpatialStatus): void;
     /** Which release this page loads; absent: the bundled one, at once. A rejection loads the
      *  bundled one, with the reason `unexpected:<error>`. */
     chooseRelease?(hooks: {

@@ -19,6 +19,21 @@ export type PointerField = {
 /** The `release` field of the settings file, as written (null or undefined: absent). Unknown keys
  *  inside it are ignored; `geometric` is read by geometric.ts and is ignored here. */
 export declare function parsePointer(raw: unknown): PointerField;
+/** Parse an optional `releases[]` version-targeted array (falling back to singular `release`)
+ *  and return the effective pointer for `running` extension version: among valid entries whose
+ *  `[minimumExtensionVersion, maximumExtensionVersion)` range includes `running`, picks the one
+ *  with the highest `minimumExtensionVersion` (last entry breaks ties). Falls back to `release`
+ *  when `releases` is absent, empty, or has no entry matching `running`. */
+export declare function parsePointers(settings: {
+    release?: unknown;
+    releases?: unknown;
+}, running: string): PointerField;
+/** Return the raw release object chosen by `parsePointers(settings, running)` so callers can read
+ *  stage sub-blocks (`geometric`, `spatial`) from whichever `releases[]` entry (or `release`) won. */
+export declare function selectPointerRaw(settings: {
+    release?: unknown;
+    releases?: unknown;
+}, running: string): unknown;
 /** One release that failed in a way that will fail again (a bad document or file, a refusal by
  *  the runtime before it prepared the models): it is not tried again for SKIP_TTL_MS. */
 export interface SkipEntry {

@@ -4,6 +4,7 @@ import type { BatchEmbedder } from "./embedder.js";
 import { type GeometricEvidence } from "./geometric/fusion.js";
 import type { GeometricStage } from "./geometric/stage.js";
 import type { AcceptRule, EmbeddingRecognizer, ScoredMatch } from "./recognizer.js";
+import type { SpatialStage } from "./spatial/stage.js";
 import { type TiltedRetrySettings } from "./tilt.js";
 /** Among boxes whose look reaches tau, one that overlaps a better one by this much is dropped. */
 export declare const ACCEPTED_NMS_IOU = 0.3;
@@ -141,6 +142,10 @@ export interface ScoredFrame {
     /** The stage's error when it failed on this frame. The frame is then answered exactly as
      *  without a stage, and the caller turns the stage off. */
     geometricError?: unknown;
+    /** With a spatial stage: the time it took on this frame, in ms. Absent without one, and when it failed. */
+    spatialMs?: number;
+    /** The spatial stage's error when it failed on this frame (e.g., Range fetch failure). */
+    spatialError?: unknown;
     /** With the tilted retry: its time on this frame, in ms. Absent without it, and when it failed. */
     tiltedMs?: number;
     /** The tilted retry's error when it failed on this frame. The frame is then answered as
@@ -202,10 +207,19 @@ export declare function keepAfterNms(proposals: ReadonlyArray<Pick<ScoredProposa
  * With `rotatedOutlines`, every proposal whose score reaches tau carries its card's `outline`,
  * from the same crop; nothing else changes.
  */
+/** Optional subset / cache controls for focus-only and incremental ambient recognition. */
+export interface RecognizeSubsetOptions {
+    /** When set, only face indices (in `faces`, after minCropPx filtering) in this set are
+     *  embedded; others reuse `cachedProposals` or stay lightweight unverified placeholders. */
+    onlyIndices?: ReadonlySet<number>;
+    /** Already-recognized proposals keyed by face index (e.g., from an earlier focus pass or
+     *  16x16 crop-diff cache) to merge without re-embedding. */
+    cachedProposals?: ReadonlyMap<number, ScoredProposal>;
+}
 export declare function recognizeFrame(frame: Frame, embedder: BatchEmbedder, recognizer: EmbeddingRecognizer, faces: readonly Candidate[], minCropPx?: number, stage?: GeometricStage | null, tilted?: TiltedRun | null, rotatedOutlines?: boolean, geometricFocus?: {
     x: number;
     y: number;
-} | null): Promise<ScoredFrame>;
+} | null, subset?: RecognizeSubsetOptions, spatial?: SpatialStage | null): Promise<ScoredFrame>;
 /**
  * The faces the suppression can tie to `point`: those whose box holds it (edges included) and,
  * transitively, those overlapping one of them by `ACCEPTED_NMS_IOU` or more (the suppression's

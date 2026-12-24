@@ -1,6 +1,7 @@
 import type { Frame } from "./detector/detector.js";
 import type { Cv } from "./geometric/features.js";
 import { type GeometricStage, type StageIndex, type StageVoter } from "./geometric/stage.js";
+import { SpatialStage } from "./spatial/stage.js";
 import type { FrameAnalysis, Pipeline } from "./pipeline.js";
 import type { ExecutionProvider } from "./providers.js";
 import { type CatalogCard, type ReleaseDeps, type VisionRelease } from "./release.js";
@@ -84,12 +85,13 @@ export interface LoadedRelease {
     /** The catalog's cards, and card id to name. */
     cards: CatalogCard[];
     names: Map<string, string>;
-    /** What a geometric stage must serve: the bank's SHA-256 and card ids, and card id to
-     *  identity key for the vote (the catalog's rule with the release's groups over it). */
+    /** What a geometric or spatial stage must serve: the bank's SHA-256 and card ids, card id to
+     *  identity key for the vote, and the recognizer's `[C, H, W]` spatial output shape (if any). */
     stageInputs: {
         bankSha256: string;
         bankIds: string[];
         identities: Map<string, string>;
+        spatialShape?: readonly [number, number, number] | null;
     };
     /** Where the load's time went. Set by `loadRelease`; optional so that a stand-in made
      *  elsewhere need not state it. */
@@ -139,4 +141,26 @@ export declare function loadGeometric(loaded: Pick<LoadedRelease, "stageInputs">
     stage: GeometricStage;
     bytes: number;
     note: string | null;
+}>;
+export interface SpatialLoadOptions {
+    /** Use HTTP 206 Range slicing for `spatial.bin` (default: true for HTTP(S) URLs, false when `files` is used). */
+    lazy?: boolean;
+    /** Expected SHA-256 of the `spatial.bin` file (verified on eager fetches and 200 OK Range fallbacks). */
+    indexSha256?: string;
+    /** Expected SHA-256 of the `spatial.json` settings document (when `spatialUrl` points to JSON). */
+    settingsSha256?: string;
+    /** Local files map (matching `LoadOptions.files`) for offline / bundled spatial loading. */
+    files?: Record<string, Blob>;
+    fetchFn?: typeof fetch;
+    sha256Hex?: (bytes: ArrayBuffer) => Promise<string>;
+}
+/**
+ * Open a zero-OpenCV `SpatialStage` from either a `spatial.json` settings document or a direct
+ * `spatial.bin` URL for a loaded release. Verifies bank binding (`bankSha256` and card IDs) and
+ * recognizer spatial output shape `[C, H, W]`, failing closed on any mismatch.
+ */
+export declare function loadSpatial(loaded: Pick<LoadedRelease, "stageInputs">, spatialUrl: string | URL, options?: SpatialLoadOptions): Promise<{
+    stage: SpatialStage;
+    bytes: number;
+    mode: "range" | "eager";
 }>;

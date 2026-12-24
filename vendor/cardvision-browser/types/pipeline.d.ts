@@ -9,7 +9,14 @@ export { hoverAt, hoverCardsOf } from "./hover-at.js";
 import { type IdentityDisplay, type IdentityGroups } from "./identity.js";
 import { type Orientation, type TiltedEvidence } from "./recognition.js";
 import { type AcceptRule } from "./recognizer.js";
+import type { SpatialStage } from "./spatial/stage.js";
 import type { TiltedRetrySettings } from "./tilt.js";
+/** How off-pointer ambient outlines are populated:
+ *  - `"off"`: tooltip only (default in toolkit).
+ *  - `"boxes"`: draw ambient outlines from detector face boxes with zero off-pointer embeddings.
+ *  - `"recognized-idle"`: Phase-1 publishes focus-only tooltip immediately; Phase-2 incrementally
+ *    recognizes remaining faces via `stepAmbientIdle()` using a 16x16 crop-diff cache. */
+export type AmbientMode = "off" | "boxes" | "recognized-idle";
 /** What the recognizer concluded about one face. */
 export interface FaceResult {
     /** The chosen look's best bank row: its card id and name, whether or not it was accepted. */
@@ -88,13 +95,18 @@ export interface FrameAnalysis {
      *  `discontinuity` is false, `retried` and `embeddings` are 0; every other field is the
      *  previous analysis's. Absent on an analyzed frame. */
     reused?: true;
-    /** Where the time went, in ms. `geometricMs` and `tiltedMs`, parts of `recognizeMs`, are
-     *  there only while a geometric stage is set and while the tilted retry runs. */
+    /** True when 8x6 Tile-Max MAD determined the picture was static and skipped running the detector. */
+    staticSkipped?: true;
+    /** Number of off-pointer faces awaiting Phase-2 `stepAmbientIdle()` when `ambientMode === "recognized-idle"`. */
+    pendingAmbient?: number;
+    /** Where the time went, in ms. `geometricMs`, `spatialMs` and `tiltedMs`, parts of `recognizeMs`, are
+     *  there only while those stages or retries run. */
     timings: {
         detectorMs: number;
         recognizeMs: number;
         analyzeMs: number;
         geometricMs?: number;
+        spatialMs?: number;
         tiltedMs?: number;
     };
 }
@@ -117,6 +129,23 @@ export interface AnalyzeOptions {
      *  `localWidth` and `localHeight` follow a tilted card, `bounds` stays the box. Default false:
      *  every card's outline is its box, as before. */
     rotatedOutlines?: boolean;
+    /** True runs the recognizer ONLY on `focusGroup(faces, focus)`, leaving other faces as
+     *  unverified box placeholders (100% mathematically equivalent hover answer at `focus`, 8-16x
+     *  fewer embeddings). Default false for backward compatibility with full-frame callers. */
+    focusOnly?: boolean;
+    /** Controls off-pointer ambient recognition (`"off"` | `"boxes"` | `"recognized-idle"`).
+     *  `"recognized-idle"` implies Phase-1 focus-only recognition and queues remaining faces for
+     *  incremental `stepAmbientIdle()` passes. Default `"off"`. */
+    ambientMode?: AmbientMode;
+    /** False skips the `Tracker` and `TemporalGate` (`tracks` returns `{ shown: false, cards: [] }`).
+     *  Default true for backward compatibility. */
+    tracks?: boolean;
+    /** Positive luma MAD threshold (0..255) enabling 8x6 Tile-Max MAD static-frame detection
+     *  to skip re-running `detector.propose()` when the picture has not changed. Off when absent/0. */
+    tileMadThreshold?: number;
+    /** Forward video-time jump (seconds) treated as a seek discontinuity. Defaults to the
+     *  pipeline's `discontinuityForwardSec` (`DISCONTINUITY_FORWARD_SEC = 5`). */
+    discontinuityForwardSec?: number;
 }
 export interface PipelineOptions {
     detector: FrameDetector;
@@ -137,9 +166,16 @@ export interface PipelineOptions {
     /** The optional geometric stage (geometric/stage.ts). Without it the pipeline is exactly what
      *  it was before the stage existed. `setGeometric` sets or removes it between frames. */
     geometric?: GeometricStage | null;
+    /** Optional zero-OpenCV mid-layer spatial verification stage (`spatial.bin`, spatial/stage.ts).
+     *  `setSpatial` sets or removes it between frames. */
+    spatial?: SpatialStage | null;
     /** The release's `tiltedRetry` settings (tilt.ts), or null: the retry is off. `setTiltedRetry`
      *  turns it off between frames. */
     tiltedRetry?: TiltedRetrySettings | null;
+    /** Forward discontinuity threshold in seconds (default `DISCONTINUITY_FORWARD_SEC = 5`). */
+    discontinuityForwardSec?: number;
+    /** 16x16 crop-diff MAD threshold for `"recognized-idle"` ambient caching (default 4.0). */
+    cropDiffThreshold?: number;
 }
 /** Video time moving back by more than this is a break in continuity (a seek back, a new still). */
 export declare const DISCONTINUITY_BACK_SEC = 0.25;
@@ -148,7 +184,7 @@ export declare const DISCONTINUITY_BACK_SEC = 0.25;
 export declare const DISCONTINUITY_FORWARD_SEC = 5;
 /** Whether the picture at `currentSec` breaks continuity with the one at `previousSec`. With
  *  no previous time, or no time at all, it does not. */
-export declare function isDiscontinuity(previousSec: number | null, currentSec: number | undefined): boolean;
+export declare function isDiscontinuity(previousSec: number | null, currentSec: number | undefined, forwardSec?: number): boolean;
 export declare class Pipeline {
     readonly hoverSelection: HoverSelection;
     private readonly detector;
@@ -167,14 +203,23 @@ export declare class Pipeline {
     private heldCards;
     private lastVideoTimeSec;
     private geometric;
+    private spatial;
     /** The stage that failed during the last frame, and why; taken by `takeGeometricFailure`. */
     private geometricFailure;
+    /** The spatial stage that failed during the last frame, and why; taken by `takeSpatialFailure`. */
+    private spatialFailure;
     private tiltedRetry;
     /** Why the tilted retry failed during the last frame; taken by `takeTiltedFailure`. */
     private tiltedFailure;
     /** What the newest analyzed frame left for `reuse`; null once anything that could change an
      *  answer happened since (a reset, a stage or retry set, removed or failed). */
     private lastRun;
+    private readonly discontinuityForwardSec;
+    private readonly cropDiff;
+    private tileGate;
+    /** Cached latest analyzed frame & detector boxes for zero-detector `hoverCached()`,
+     *  8x6 Tile-Max MAD static skips, and Phase-2 `stepAmbientIdle()`. */
+    private cached;
     constructor(options: PipelineOptions);
     /** Rows in the bank. */
     get size(): number;
@@ -198,6 +243,18 @@ export declare class Pipeline {
     /** Set or remove the geometric stage. Call it between frames: a frame being analyzed keeps
      *  the stage it started with. */
     setGeometric(stage: GeometricStage | null): void;
+    /** The compact spatial stage (`spatial.bin`) in use, or null. */
+    get spatialStage(): SpatialStage | null;
+    /** The compact spatial stage that failed during a frame since the last call, and its error, or null.
+     *  The pipeline has already removed it; the caller reports why. */
+    takeSpatialFailure(): {
+        stage: SpatialStage;
+        error: unknown;
+    } | null;
+    /** Set or remove the compact spatial stage between frames. */
+    setSpatial(stage: SpatialStage | null): void;
+    /** Number of off-pointer faces awaiting Phase-2 `stepAmbientIdle()` on the cached frame. */
+    get pendingAmbientCount(): number;
     /** Forget everything carried between frames: tracks, the gate's run, the hover ids. Models
      *  and the bank stay. */
     reset(): void;
@@ -224,5 +281,22 @@ export declare class Pipeline {
      * tilted retry runs on this frame and where its focus is.
      */
     analyze(frame: Frame, videoTimeSec?: number, options?: AnalyzeOptions): Promise<FrameAnalysis>;
+    /**
+     * Zero-detector lazy hover query against the latest cached frame and its detector boxes.
+     * Embeds ONLY uncached faces in `focusGroup(cached.faces, focus)` (0 embeddings on cache hit
+     * or off-card points; ~1 face on a newly hovered card). Returns null when no frame is cached.
+     */
+    hoverCached(focus: {
+        x: number;
+        y: number;
+    } | null, overrides?: Partial<AnalyzeOptions>): Promise<FrameAnalysis | null>;
+    /**
+     * Phase-2 incremental ambient recognition pass (`ambientMode: "recognized-idle"`). Processes up
+     * to `maxFaces` pending off-pointer faces per idle slice, reusing the 16x16 crop-diff cache for
+     * unchanged cards and embedding only changed ones. Returns the updated `FrameAnalysis`, or null
+     * when no pending ambient faces remain.
+     */
+    stepAmbientIdle(maxFaces?: number): Promise<FrameAnalysis | null>;
+    private assembleAnalysis;
     private boxResults;
 }

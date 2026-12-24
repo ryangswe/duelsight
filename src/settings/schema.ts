@@ -50,6 +50,8 @@ export interface Settings {
   localDetails: Readonly<Record<string, DetailsSource>>;
   /** The `release` field as written (null when absent); see the vendored remote-release module. */
   release?: unknown;
+  /** Optional version-targeted `releases[]` array as written; see the vendored remote-release module. */
+  releases?: unknown;
 }
 
 export interface Validation {
@@ -209,6 +211,7 @@ export function validateSettings(raw: unknown, allowedHosts: readonly string[] =
       details: detailsField(raw.details, problems),
       localDetails: localDetailsFields(raw, problems),
       release: raw.release === undefined ? null : raw.release,
+      ...(raw.releases !== undefined ? { releases: raw.releases } : {}),
     },
     problems,
   };

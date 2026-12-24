@@ -115,6 +115,7 @@ void (async () => {
                 {
                   storage: chrome.storage.local,
                   readReleaseField: async () => (await createSettingsCore(SETTINGS_SCHEMA, chrome.storage.local).read()).settings.release ?? null,
+                  readReleasesField: async () => (await createSettingsCore(SETTINGS_SCHEMA, chrome.storage.local).read()).settings.releases ?? null,
                   running: chrome.runtime.getManifest().version,
                   now: () => performance.now(),
                   bundled: loadRequest,
