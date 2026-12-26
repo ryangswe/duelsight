@@ -18,8 +18,11 @@ export interface VoteDevice {
 export interface WorkerHostDeps<D extends VoteDevice = GPUDevice> {
     post(reply: WorkerReply): void;
     loadRelease(url: string, options: LoadOptions): Promise<LoadedRelease>;
-    /** The folder of ONNX Runtime's `.wasm` files when the request does not say. */
-    wasmPaths: string;
+    /** The folder of ONNX Runtime's `.wasm` files (or explicit `{ mjs, wasm }` URL map) when the request does not say. */
+    wasmPaths: string | {
+        mjs?: string;
+        wasm?: string;
+    };
     /** A WebGPU device for the vote, or null when this browser has none. */
     voteDevice(): Promise<D | null>;
     /** Open the stage on `device`. The stage owns the device: disposing of it frees both. */

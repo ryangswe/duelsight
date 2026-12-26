@@ -10,6 +10,12 @@ follow in the cardvision toolkit's hover spec (`vendor/cardvision-browser/hover-
 
 ### For maintainers
 
+- The vendored browser runtime and shared hover host move from cardvision 0.17.0 to 0.20.0
+  (`72f49a05aed7`, `--no-opencv`) and `cdn/requirements.txt` moves to `cardvision[cdn]==0.20.0`.
+  The compute frame now probes WebGPU availability when a `requiresWebGpu: true` pointer is
+  declared, supports dual-tier `releases[]` selection, and wires optional zero-OpenCV remote
+  `spatial.bin` (`LazyRangeSpatialIndex`, `spatialLazy: true`, `spatial: false` kill switch)
+  without altering bundled `0.9.2` releases.
 - The vendored browser runtime and shared hover host move from cardvision 0.15.0 to 0.17.0
   (`9e5f4660bf77`, vendored with `--no-opencv`, dropping the unused 3.5 MB OpenCV.js files),
   and the CDN publishing tool moves to `cardvision[cdn]==0.17.0` (`cdn/requirements.txt`).

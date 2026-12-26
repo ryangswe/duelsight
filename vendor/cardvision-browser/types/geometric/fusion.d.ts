@@ -22,6 +22,8 @@ export interface Verified {
     fused: number;
     /** Whether the index has the card; a card it lacks keeps its cosine. */
     indexed: boolean;
+    /** Un-baselined raw spatial patch similarity (present for SpatialStage results). */
+    rawScore?: number;
 }
 /** What the stage found for one crop (Python: `StageResult`). */
 export interface StageResult {

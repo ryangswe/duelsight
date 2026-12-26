@@ -17,7 +17,8 @@ export function productConfig(dev: boolean) {
     dev,
     frames: { compute: "compute.html", view: "tooltip.html" },
     outline: { edgeColor: OUTLINE_COLOR, glowColor: OUTLINE_GLOW_COLOR },
-    // DuelSight's releases have no geometric stage (a game reason: HOVER-DEVIATIONS.md).
-    capabilities: { geometricStage: false },
+    // DuelSight's releases have no OpenCV geometric stage (HOVER-DEVIATIONS.md), but can load
+    // a zero-OpenCV remote spatial stage (`spatial.bin`, lazy HTTP Range on earliest pointer).
+    capabilities: { geometricStage: false, spatialStage: true },
   };
 }

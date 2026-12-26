@@ -1,4 +1,4 @@
-import { type SpatialBits, type SpatialCardStore } from "./index.js";
+import { type SpatialBits, type SpatialCardStore, type SpatialScale } from "./index.js";
 export interface LazySpatialOptions {
     fetchFn?: typeof fetch;
     sha256Hex?: (bytes: ArrayBuffer) => Promise<string>;
@@ -16,6 +16,8 @@ export interface LazySpatialOptions {
 }
 export declare class LazyRangeSpatialIndex implements SpatialCardStore {
     readonly header: Readonly<Record<string, unknown>>;
+    readonly formatVersion: 1 | 2;
+    readonly scales: readonly SpatialScale[];
     readonly cardIds: readonly string[];
     readonly gridH: number;
     readonly gridW: number;

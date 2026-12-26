@@ -23,6 +23,10 @@ export interface DetectorSettings {
     faceClass: number;
     /** The shortest side a box's crop may have, in pixels of the analyzed frame. */
     minCropPx: number;
+    /** True when the detector emits 13 + C quad rows (`cx..h, x0..y3, obj, cls_*`). */
+    quadOutput?: boolean;
+    /** Class index of `"hand"` (if any), kept separate from card suppression in Polygon NMS. */
+    handClass?: number | null;
 }
 /** What the pipeline needs from a detector. Tests supply their own. */
 export interface FrameDetector {
@@ -49,8 +53,8 @@ export declare class Detector implements FrameDetector {
     private constructor();
     /**
      * Create a session on the first of `providers` that initializes and, for one blank frame,
-     * returns rows of the stated layout: `[1, anchors, 5 + classes]`. Returns null when no
-     * provider does, which includes a model of another layout.
+     * returns rows of the stated layout: `[1, anchors, 5 + classes]` (or `13 + classes` for quad
+     * models). Returns null when no provider does, which includes a model of another layout.
      */
     static create(modelBytes: Uint8Array, settings: DetectorSettings, providers: readonly ExecutionProvider[]): Promise<Detector | null>;
     propose(frame: Frame): Promise<Candidate[]>;

@@ -37,6 +37,7 @@ export interface EmbedderSettings {
     dim: number;
 }
 export declare const SPATIAL_OUTPUT_NAME = "spatial";
+export declare const PATCH_TOKENS_OUTPUT_NAME = "patch_tokens";
 export declare class Embedder implements BatchEmbedder {
     private readonly session;
     /** The execution provider that initialized. */
@@ -44,8 +45,9 @@ export declare class Embedder implements BatchEmbedder {
     private readonly settings;
     /** How long the session took to create and to run once, on `ep`. */
     readonly setup: SessionSetup;
-    /** Spatial shape `[C, H, W]` when the ONNX model also exposes a `spatial` output, else null. */
+    /** Spatial shape `[C, H, W]` when the ONNX model exposes `spatial` or `patch_tokens`, else null. */
     readonly spatialShape: readonly [number, number, number] | null;
+    private readonly spatialLayout;
     private constructor();
     /**
      * Create a session on the first of `providers` that initializes and returns embeddings of

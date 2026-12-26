@@ -1,10 +1,26 @@
 export declare const SPATIAL_MAGIC_PREFIX = "CVSPAT\0";
 export declare const SPATIAL_FORMAT_VERSION = 1;
+export declare const SPATIAL_FORMAT_VERSION_V2 = 2;
 export declare const SPATIAL_KIND = "spatial-index";
 export declare const DEFAULT_Q2_THRESHOLD = 0.14;
 export type SpatialBits = 1 | 2 | 8;
+export interface SpatialScale {
+    readonly gridH: number;
+    readonly gridW: number;
+    readonly channels: number;
+    readonly bits: SpatialBits;
+    readonly threshold: number;
+    readonly weight: number;
+    readonly channelMedian: Float32Array | null;
+    /** Byte offset of this scale inside one card's contiguous payload record. */
+    readonly offset: number;
+    /** Byte size of this scale for one card. */
+    readonly stride: number;
+}
 export interface SpatialHeader {
     readonly header: Readonly<Record<string, unknown>>;
+    readonly formatVersion: 1 | 2;
+    readonly scales: readonly SpatialScale[];
     readonly cardIds: readonly string[];
     readonly gridH: number;
     readonly gridW: number;
@@ -34,6 +50,11 @@ export declare function eagerSpatialStore(index: SpatialIndex): SpatialCardStore
 /** Whether a spatial index header matches the release's bank (`bankSha256` and card IDs).
  *  Returns a human-readable mismatch reason, or null when compatible. */
 export declare function spatialBankMismatch(header: Pick<SpatialHeader, "bankSha256" | "cardIds">, bankSha256: string, bankIds: readonly string[]): string | null;
+/** Whether a spatial index header is compatible with a recognizer's `[C, H, W]` spatial output.
+ *  - v1 (`CVSPAT\0\x01`): requires exact `[C, H, W]` equality.
+ *  - v2 (`CVSPAT\0\x02`): every scale must match `C` and evenly divide `[H, W]` (matching `poolSpatialCells`).
+ *  Returns a human-readable mismatch reason, or null when compatible. */
+export declare function spatialShapeMismatch(header: Pick<SpatialHeader, "formatVersion" | "scales" | "channels" | "gridH" | "gridW">, shape: readonly [number, number, number]): string | null;
 /** Whether `bytes` begins with the `CVSPAT\0` spatial-index magic. */
 export declare function isSpatialIndex(bytes: Uint8Array): boolean;
 /** Exact byte stride of one card payload. */
@@ -45,9 +66,12 @@ export declare function spatialCardByteRange(index: Pick<SpatialIndex, "payloadO
 };
 /** Convert `[C, H, W]` spatial features (starting at `offset`) into L2-normalized `[H*W, C]` cells. */
 export declare function normalizeSpatialChw(chw: Float32Array, channels: number, gridH: number, gridW: number, offset?: number): Float32Array;
+/** Average-pool L2-normalized `[srcH*srcW, channels]` cells to `[dstH*dstW, channels]` unit cells.
+ *  Matches Python `cardvision.spatial.index.pool_spatial_cells`. */
+export declare function poolSpatialCells(cells: Float32Array, srcH: number, srcW: number, dstH: number, dstW: number, channels: number): Float32Array;
 /** Decode one quantized card payload into L2-normalized `[H*W, C]` float32 cells. */
 export declare function decodeSpatialCard(payload: Uint8Array, offset: number, gridH: number, gridW: number, channels: number, bits: SpatialBits): Float32Array;
-/** Parse and validate only the prefix + UTF-8 JSON header of a `spatial.bin` buffer.
+/** Parse and validate only the prefix + UTF-8 JSON header of a `spatial.bin` buffer (v1 or v2).
  *  Allows HTTP 206 Range readers to inspect metadata and byte ranges without downloading payloads. */
 export declare function parseSpatialHeader(bytes: Uint8Array): SpatialHeader;
 /** Parse and validate a complete `spatial.bin` binary buffer. */
