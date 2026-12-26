@@ -22,8 +22,10 @@ import {
   checkRemoteSpatial,
   chooseRelease,
   chosenBeforeFetch,
+  clearRuntimeFailure,
   decisionLine,
   parseSpatialPointer,
+  recordRuntimeFailure,
   recordSkip,
   spatialFallbackRequest,
   spatialLine,
@@ -39,7 +41,7 @@ import type { LAST_GOOD_KEY as HOST_LAST_GOOD_KEY } from "../../vendor/cardvisio
 import { createFactsChannel } from "./frame.js";
 import { buildLoadRequest } from "./load-request.js";
 import { createPrefetcher } from "./prefetch.js";
-import { hasWebGpuPointer, probeWebGpuAvailable, rawPointerFor } from "./remote-stages.js";
+import { attachSpatialStage, hasWebGpuPointer, probeWebGpuAvailable, rawPointerFor } from "./remote-stages.js";
 import type { CardRef } from "../settings/templates.js";
 import type { CardTable } from "../tooltip/card-data.js";
 
@@ -160,7 +162,7 @@ void (async () => {
               const spField = parseSpatialPointer(rawSelected);
               const bundledFallback = spatialFallbackRequest(loadRequest, spField);
               if (choice.source === "bundled") {
-                return chosenBeforeFetch(choice.reason) || choice.reason === "webgpu-required"
+                return chosenBeforeFetch(choice.reason)
                   ? choice
                   : { ...choice, request: bundledFallback };
               }
@@ -170,9 +172,7 @@ void (async () => {
                   const spCheck = await checkRemoteSpatial(spField, spatialEnabled, { fetch: (...args) => fetch(...args), sha256Hex, settingsUrl });
                   spatialReason = spCheck.ok ? "ok" : spCheck.reason;
                   console.info(spatialLine(CONFIG.name, choice.pointer.id, spCheck));
-                  if (spCheck.ok) {
-                    request = { ...request, spatialUrl: spCheck.url, spatialIndexSha256: spCheck.indexSha256, spatialLazy: true };
-                  }
+                  request = attachSpatialStage(request, spField, spCheck);
                 } catch (error) {
                   spatialReason = `spatial-unexpected:${String(error)}`;
                   console.info(`[${CONFIG.name}] spatial source=off reason=${spatialReason} pointer=${choice.pointer.id}`);
@@ -183,6 +183,8 @@ void (async () => {
               return { ...choice, request, fallback: bundledFallback };
             },
             recordSkip: (pointer, reason) => void recordSkip(chrome.storage.local, pointer, reason).catch(() => undefined),
+            recordFailure: (pointer, reason) => void recordRuntimeFailure(chrome.storage.local, pointer, reason).catch(() => undefined),
+            onRemoteReady: (pointer) => void clearRuntimeFailure(chrome.storage.local, pointer).catch(() => undefined),
           }
         : {}),
       onDecision: (d) => {

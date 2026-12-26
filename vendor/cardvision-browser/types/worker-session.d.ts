@@ -89,6 +89,10 @@ export interface WorkerSessionEnv {
     onDownloading?(): void;
     /** A remote release failed in a way that will fail again: do not try it for a while. */
     recordSkip?(pointer: ReleasePointer, reason: string): void;
+    /** A remote release refused after `preparing` with a non-deterministic error: track consecutive failures. */
+    recordFailure?(pointer: ReleasePointer, reason: string): void;
+    /** A remote release confirmed its expected id and became active: clear any prior failure counter. */
+    onRemoteReady?(pointer: ReleasePointer): void;
     /** One decision per release chosen or left, for the log line (`decisionLine`). */
     onDecision?(decision: ReleaseDecision): void;
     /** Replaceable for tests (the core's `hoverAt`). */

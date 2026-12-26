@@ -65,7 +65,16 @@ export interface SkipEntry {
     at: number;
 }
 export declare const SKIP_KEY = "releaseSkip";
+export declare const FAILURE_KEY = "releaseFailures";
 export declare const SKIP_TTL_MS: number;
+/** Persistent counter of consecutive post-preparing runtime refusals for one `(id, sha256)` pointer. */
+export interface FailureEntry {
+    id: string;
+    sha256: string;
+    count: number;
+    /** When the most recent refusal was recorded, ms since the epoch. */
+    at: number;
+}
 /** The part of an extension's own local storage used here. */
 export interface SkipStorage {
     get(keys: string): Promise<Record<string, unknown>>;
@@ -116,6 +125,8 @@ export interface RefusalRecordedOptions {
     /** Number of consecutive post-preparing refusals observed for this `(id, sha256)` pointer. */
     consecutiveFailures?: number;
 }
+/** Whether a worker refusal reason is a runtime/model refusal (not a catch-all or frame error). */
+export declare function isTrackableRefusal(reason: string): boolean;
 /**
  * Whether a worker refusal (rule 10) goes on the skip-list:
  * - Never for the runtime's catch-all (`unexpected:`) or the frame's own errors.
@@ -124,3 +135,17 @@ export interface RefusalRecordedOptions {
  *   refusals (`>= 2` on WebGPU pointers, `>= 3` otherwise) so broken GPU models stop crash-looping.
  */
 export declare function refusalRecorded(reason: string, sawPreparing: boolean, options?: RefusalRecordedOptions): boolean;
+/** Read all live post-preparing refusal counters (`FAILURE_KEY`), pruning expired/future/malformed entries. */
+export declare function readFailures(storage: SkipStorage, now: number): Promise<FailureEntry[]>;
+/**
+ * Increment the persisted post-preparing refusal counter for `(pointer.id, pointer.sha256)` and
+ * promote the pointer to the skip-list once `refusalRecorded` reaches its threshold (`>= 2` for
+ * `requiresWebGpu: true`, `>= 3` otherwise, or immediately for deterministic GPU/OOM errors).
+ * Ignores `unexpected:` catch-alls and frame-level errors.
+ */
+export declare function recordPostPreparingFailure(storage: SkipStorage, pointer: ReleasePointer, reason: string, now?: number): Promise<{
+    count: number;
+    skipped: boolean;
+}>;
+/** Clear any persisted post-preparing refusal counter once `(pointer.id, pointer.sha256)` loads cleanly. */
+export declare function clearFailure(storage: SkipStorage, pointer: Pick<ReleasePointer, "id" | "sha256">, now?: number): Promise<void>;

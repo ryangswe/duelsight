@@ -5,8 +5,18 @@
 import { createHash } from "node:crypto";
 import { describe, expect, it } from "vitest";
 
-import { checkRemoteSpatial, parseSpatialPointer, rankPointers, spatialFallbackRequest } from "../vendor/cardvision-browser/remote-release.js";
-import { hasWebGpuPointer, probeWebGpuAvailable, rawPointerFor } from "../src/compute/remote-stages.js";
+import {
+  checkRemoteSpatial,
+  chosenBeforeFetch,
+  clearRuntimeFailure,
+  parseSpatialPointer,
+  rankPointers,
+  readSkips,
+  recordRuntimeFailure,
+  spatialFallbackRequest,
+  type SkipStorage,
+} from "../vendor/cardvision-browser/remote-release.js";
+import { attachSpatialStage, hasWebGpuPointer, probeWebGpuAvailable, rawPointerFor } from "../src/compute/remote-stages.js";
 import { productConfig } from "../src/shared/product.js";
 import { validateSettings } from "../src/settings/schema.js";
 
@@ -74,22 +84,73 @@ describe("DuelSight v0.20.0 dual-tier WebGPU & lazy Range spatial readiness", ()
       sha256Hex: async (b: ArrayBuffer) => createHash("sha256").update(Buffer.from(b)).digest("hex"),
       settingsUrl: "https://cdn.duelsight.com/config.json",
     };
-    expect(await checkRemoteSpatial(field, true, deps)).toEqual({
+    const spCheck = await checkRemoteSpatial(field, true, deps);
+    expect(spCheck).toEqual({
       ok: true,
       url: "https://cdn.duelsight.com/vision/releases/1111222233334444/spatial.json",
       indexSha256: "e".repeat(64),
     });
     expect(await checkRemoteSpatial(field, false, deps)).toEqual({ ok: false, reason: "spatial-setting" });
 
+    const baseReq = { kind: "load" as const, releaseUrl: "https://cdn.duelsight.com/vision/releases/1111222233334444/release.json" };
+    expect(attachSpatialStage(baseReq, field, spCheck)).toEqual({
+      ...baseReq,
+      spatialUrl: "https://cdn.duelsight.com/vision/releases/1111222233334444/spatial.json",
+      spatialSettingsSha256: sha(spBody),
+      spatialIndexSha256: "e".repeat(64),
+      spatialLazy: true,
+    });
+    expect(attachSpatialStage(baseReq, field, { ok: false, reason: "spatial-setting" })).toBe(baseReq);
+
+    expect(chosenBeforeFetch("webgpu-required")).toBe(true);
+
     const bundled = {
       kind: "load" as const,
       releaseUrl: "chrome-extension://x/release/release.json",
       spatialUrl: "chrome-extension://x/data/spatial.json",
+      spatialSettingsSha256: "a".repeat(64),
       spatialIndexSha256: "d".repeat(64),
       spatialLazy: true,
     };
     expect(spatialFallbackRequest(bundled, parseSpatialPointer(tier2))).toBe(bundled);
-    expect(spatialFallbackRequest(bundled, field)).not.toHaveProperty("spatialUrl");
+    const stripped = spatialFallbackRequest(bundled, field);
+    expect(stripped).not.toHaveProperty("spatialUrl");
+    expect(stripped).not.toHaveProperty("spatialSettingsSha256");
+    expect(stripped).not.toHaveProperty("spatialIndexSha256");
+  });
+
+  it("tracks consecutive post-preparing runtime refusals and clears on remote ready", async () => {
+    const bag = new Map<string, unknown>();
+    const storage: SkipStorage = {
+      get: async (keys) => {
+        const out: Record<string, unknown> = {};
+        for (const k of Array.isArray(keys) ? keys : [keys]) {
+          if (bag.has(k)) out[k] = bag.get(k);
+        }
+        return out;
+      },
+      set: async (items) => {
+        for (const [k, v] of Object.entries(items)) bag.set(k, v);
+      },
+      remove: async (keys) => {
+        for (const k of Array.isArray(keys) ? keys : [keys]) bag.delete(k);
+      },
+    };
+    const gpuPtr = {
+      id: "1111222233334444",
+      path: "vision/releases/1111222233334444/release.json",
+      sha256: "1".repeat(64),
+      minimumExtensionVersion: "0.10.0",
+      maximumExtensionVersion: null,
+      requiresWebGpu: true,
+    };
+
+    expect(await recordRuntimeFailure(storage, gpuPtr, "GPUDevice lost")).toEqual({ count: 1, skipped: false });
+    await clearRuntimeFailure(storage, gpuPtr);
+    expect(await recordRuntimeFailure(storage, gpuPtr, "GPUDevice lost")).toEqual({ count: 1, skipped: false });
+    expect(await recordRuntimeFailure(storage, gpuPtr, "GPUDevice lost")).toEqual({ count: 2, skipped: true });
+    const skips = await readSkips(storage, Date.now());
+    expect(skips.some((s) => s.id === gpuPtr.id && s.sha256 === gpuPtr.sha256)).toBe(true);
   });
 
   it("validates optional spatial kill switch in settings schema", () => {
