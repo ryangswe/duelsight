@@ -34,6 +34,7 @@ export interface WorkerHostDeps<D extends VoteDevice = GPUDevice> {
     /** Open the zero-OpenCV spatial stage (`spatial.bin` or `spatial.json`). Optional for tests that
      *  never ask for a spatial stage. Requires no WebGPU device and no OpenCV.js. */
     openSpatial?(loaded: LoadedRelease, spatialUrl: string, opts: {
+        settingsSha256?: string;
         indexSha256?: string;
         lazy?: boolean;
         files?: Record<string, Blob>;

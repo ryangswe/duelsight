@@ -63,6 +63,13 @@ export declare function chooseRelease(deps: ChooseDeps, hooks: {
 }): Promise<RemoteReleaseChoice>;
 /** Record a release not to try again for 24 h (docs/remote-releases.md, "The skip-list"). */
 export declare function recordSkip(storage: SkipStorage, pointer: ReleasePointer, reason: string): Promise<void>;
+/** Record one post-preparing runtime refusal and skip-list the pointer once consecutive refusals hit the threshold. */
+export declare function recordRuntimeFailure(storage: SkipStorage, pointer: ReleasePointer, reason: string): Promise<{
+    count: number;
+    skipped: boolean;
+}>;
+/** Clear consecutive post-preparing refusal history after a remote release loads cleanly. */
+export declare function clearRuntimeFailure(storage: SkipStorage, pointer: Pick<ReleasePointer, "id" | "sha256">): Promise<void>;
 /** The log line of one decision (docs/remote-releases.md, "Logging"): no page, channel, video, frame or card. */
 export declare function decisionLine(name: string, d: {
     source: string;

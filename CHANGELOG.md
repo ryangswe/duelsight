@@ -10,6 +10,11 @@ follow in the cardvision toolkit's hover spec (`vendor/cardvision-browser/hover-
 
 ### For maintainers
 
+- The vendored browser runtime and shared hover host move to cardvision 0.20.0 at commit
+  `d359b8eaa7ad` (`--no-opencv`), picking up end-to-end worker-side `spatialSettingsSha256`
+  pinning, `chosenBeforeFetch("webgpu-required")` fallback handling, and persistent consecutive
+  post-`preparing` refusal tracking (`recordRuntimeFailure` / `clearRuntimeFailure` wired via
+  `recordFailure` / `onRemoteReady`).
 - The vendored browser runtime and shared hover host move from cardvision 0.17.0 to 0.20.0
   (`72f49a05aed7`, `--no-opencv`) and `cdn/requirements.txt` moves to `cardvision[cdn]==0.20.0`.
   The compute frame now probes WebGPU availability when a `requiresWebGpu: true` pointer is

@@ -5,7 +5,10 @@
 import {
   rankPointers,
   selectPointerRaw,
+  type LoadRequest,
   type ReleasePointer,
+  type SpatialCheck,
+  type SpatialField,
 } from "../../vendor/cardvision-browser/remote-release.js";
 
 export interface WebGpuNavigatorLike {
@@ -58,4 +61,17 @@ export function rawPointerFor(
     if (match !== undefined) return match.raw;
   }
   return selectPointerRaw(settings, running, { webGpuAvailable });
+}
+
+/** Attach verified remote spatial stage fields (including worker-side `spatialSettingsSha256`
+ *  pinning) to a load request when both the pointer and check succeeded. */
+export function attachSpatialStage(request: LoadRequest, field: SpatialField, check: SpatialCheck): LoadRequest {
+  if (!check.ok || field.kind !== "pointer") return request;
+  return {
+    ...request,
+    spatialUrl: check.url,
+    spatialSettingsSha256: field.spatial.sha256,
+    spatialIndexSha256: check.indexSha256,
+    spatialLazy: true,
+  };
 }

@@ -13,7 +13,7 @@ export interface PushHostComputeEnv {
     createWorker(): WorkerLike;
     /** Called once, after an allowed parent origin authenticates via the nonce handshake. */
     loadRequest: () => LoadRequest | Promise<LoadRequest>;
-    release?: Pick<ComputeFrameEnv, "chooseRelease" | "recordSkip" | "onDecision" | "onGeometricStatus" | "onSpatialStatus">;
+    release?: Pick<ComputeFrameEnv, "chooseRelease" | "recordSkip" | "recordFailure" | "onRemoteReady" | "onDecision" | "onGeometricStatus" | "onSpatialStatus">;
     /** Read-only observers (`onShown` fires synchronously before posting each answer). */
     observe?: Pick<ComputeFrameEnv, "onShown" | "onAnalysis">;
     /** Replaceable for tests; `hoverAt` by default. */
