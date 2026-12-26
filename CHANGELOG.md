@@ -8,6 +8,15 @@ follow in the cardvision toolkit's hover spec (`vendor/cardvision-browser/hover-
 
 ## [Unreleased]
 
+## [0.10.0] - 2026-12-26
+
+The recognition runtime and shared hover host move to cardvision 0.20.0 (commit `d359b8eaa7ad`,
+without the unused OpenCV.js bundle), adding WebGPU capability routing for future dual-tier
+releases, optional zero-OpenCV remote spatial refinement, and persistent fallback tracking after
+repeated runtime refusals. Same bundled cards (`862aec0f937da326`); built-in settings
+(`cdn/config.json`) are synced to the live published settings (`8eaee8a6419c1f27`,
+`details-f0715617.json`).
+
 ### For maintainers
 
 - The vendored browser runtime and shared hover host move to cardvision 0.20.0 at commit

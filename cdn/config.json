@@ -13,8 +13,8 @@
     }
   ],
   "details": {
-    "path": "data/details-c1cb08bc.json",
-    "sha256": "c1cb08bcf79ec8bb71a76c5585f40ff8191b866163ec0057e57e9c2184b7e610"
+    "path": "data/details-f0715617.json",
+    "sha256": "f071561771fc49f00f384fa9bf4181ed1b884514acb59a3d5823b5f359bebd2e"
   },
   "detailsFr": {
     "path": "data/details-fr-ba1e8fbf.json",
@@ -45,9 +45,9 @@
     "sha256": "81bb3960d18ec52a051913db731aa9f1ba6e2a7caaf8bb6db9e90b758d728630"
   },
   "release": {
-    "id": "bba56d8240132d3f",
-    "path": "vision/releases/bba56d8240132d3f/release.json",
-    "sha256": "05ed7af86eaae7544077780aa65465bae09c8f95ce10c64d3b5974f3f9b7a9de",
+    "id": "8eaee8a6419c1f27",
+    "path": "vision/releases/8eaee8a6419c1f27/release.json",
+    "sha256": "c97897f7de38f9d938f150ca23ec3f81eac85fbae278167dec118c0fd438802e",
     "minimumExtensionVersion": "0.4.0"
   }
 }
