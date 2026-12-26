@@ -2,7 +2,7 @@ import type { IdentityRule } from "./identity.js";
 import type { LoadTimings } from "./load.js";
 import type { AmbientMode, FrameAnalysis } from "./pipeline.js";
 import type { ExecutionProvider } from "./providers.js";
-import type { AcceptRule } from "./recognizer.js";
+import type { AcceptRule, AllowlistMode } from "./recognizer.js";
 import type { TiltedRetrySettings } from "./tilt.js";
 /**
  * What a frame request was taken from. The worker echoes it unchanged on the reply and never
@@ -99,7 +99,10 @@ export type WorkerRequest = {
      *  visitor chose. Nothing is then fetched for the release; each file is checked against the
      *  size and SHA-256 the document pins, as a fetched one is. */
     files?: Record<string, Blob>;
-    wasmPaths?: string;
+    wasmPaths?: string | {
+        mjs?: string;
+        wasm?: string;
+    };
     providers?: ExecutionProvider[];
     /** The geometric stage's settings document (it names the packed index). When given, the
      *  stage loads after the release and joins between frames; until then, and whenever it
@@ -184,6 +187,24 @@ export type WorkerRequest = {
     tileMadThreshold?: number;
     /** Override forward seek discontinuity threshold in seconds. */
     discontinuityForwardSec?: number;
+    /** Optional candidate-set restriction or soft prior (card IDs). */
+    allowlist?: readonly string[];
+    expandIdentityGroups?: boolean;
+    allowlistMode?: AllowlistMode;
+    allowlistBoost?: number;
+    /** When > 0, populate `FaceResult.topK` with top-K distinct-identity candidates. */
+    topK?: number;
+    /** Normalized `[0..1]` overlay/facecam exclusion rects filtered before recognition. */
+    excludeRects?: ReadonlyArray<{
+        x: number;
+        y: number;
+        width: number;
+        height: number;
+    }>;
+    /** Minimum fraction of a face box's area intersecting an `excludeRect` to exclude it. */
+    excludeOverlap?: number;
+    /** When true, attach detector boxes dropped by `minCropPx` or `excludeRects` to `FrameAnalysis.droppedBoxes`. */
+    includeDroppedBoxes?: boolean;
 }
 /** Zero-detector lazy hover query against the worker's latest cached frame and detector boxes. */
  | {
@@ -199,6 +220,12 @@ export type WorkerRequest = {
     rotatedOutlines?: boolean;
     ambientMode?: AmbientMode;
     tracks?: boolean;
+    allowlist?: readonly string[];
+    expandIdentityGroups?: boolean;
+    allowlistMode?: AllowlistMode;
+    allowlistBoost?: number;
+    topK?: number;
+    includeDroppedBoxes?: boolean;
 }
 /** Phase-2 incremental ambient recognition slice (`ambientMode: "recognized-idle"`). */
  | {

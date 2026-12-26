@@ -6,6 +6,12 @@ export interface ReleasePointer {
     sha256: string;
     minimumExtensionVersion: string;
     maximumExtensionVersion: string | null;
+    requiresWebGpu?: boolean;
+}
+export interface SelectPointerOptions {
+    /** Whether the running browser/device has a usable WebGPU adapter. Defaults to `false` so
+     *  `requiresWebGpu: true` pointers are never selected unless capability is explicitly confirmed. */
+    webGpuAvailable?: boolean;
 }
 export type PointerField = {
     kind: "absent";
@@ -19,21 +25,36 @@ export type PointerField = {
 /** The `release` field of the settings file, as written (null or undefined: absent). Unknown keys
  *  inside it are ignored; `geometric` is read by geometric.ts and is ignored here. */
 export declare function parsePointer(raw: unknown): PointerField;
+export interface RankedPointer {
+    pointer: ReleasePointer;
+    raw: unknown;
+}
+/**
+ * Return eligible remote pointers in strict preference order for cascading remote selection:
+ * when `webGpuAvailable` is true, the best matching `requiresWebGpu: true` tier comes first
+ * (regardless of whether a non-WebGPU entry has a higher `minimumExtensionVersion` — retire an
+ * older GPU tier with `maximumExtensionVersion`), followed by the best matching non-WebGPU
+ * fallback tier from `releases[]` (or singular `release`).
+ */
+export declare function rankPointers(settings: {
+    release?: unknown;
+    releases?: unknown;
+}, running: string, options?: SelectPointerOptions): RankedPointer[];
 /** Parse an optional `releases[]` version-targeted array (falling back to singular `release`)
- *  and return the effective pointer for `running` extension version: among valid entries whose
- *  `[minimumExtensionVersion, maximumExtensionVersion)` range includes `running`, picks the one
- *  with the highest `minimumExtensionVersion` (last entry breaks ties). Falls back to `release`
- *  when `releases` is absent, empty, or has no entry matching `running`. */
+ *  and return the top-ranked pointer for `running` extension version: when `webGpuAvailable` is
+ *  true, eligible `requiresWebGpu: true` tiers outrank non-WebGPU tiers, and within each tier the
+ *  highest `minimumExtensionVersion` (then last entry) wins. Falls back to `release` when
+ *  `releases` is absent, empty, or has no eligible entry. */
 export declare function parsePointers(settings: {
     release?: unknown;
     releases?: unknown;
-}, running: string): PointerField;
-/** Return the raw release object chosen by `parsePointers(settings, running)` so callers can read
- *  stage sub-blocks (`geometric`, `spatial`) from whichever `releases[]` entry (or `release`) won. */
+}, running: string, options?: SelectPointerOptions): PointerField;
+/** Return the raw release object chosen by `parsePointers(settings, running, options)` so callers
+ *  can read stage sub-blocks (`geometric`, `spatial`) from whichever `releases[]` entry (or `release`) won. */
 export declare function selectPointerRaw(settings: {
     release?: unknown;
     releases?: unknown;
-}, running: string): unknown;
+}, running: string, options?: SelectPointerOptions): unknown;
 /** One release that failed in a way that will fail again (a bad document or file, a refusal by
  *  the runtime before it prepared the models): it is not tried again for SKIP_TTL_MS. */
 export interface SkipEntry {
@@ -51,11 +72,17 @@ export interface SkipStorage {
     set(items: Record<string, unknown>): Promise<void>;
     remove(keys: string): Promise<void>;
 }
-/** The skip entry in effect, or null. An entry 24 h old or more, from the future, or malformed is
- *  deleted on read. */
+/** Read all valid skip entries in effect (supports both legacy single-object and multi-tier array
+ *  storage under `SKIP_KEY`). Expired, future, or malformed entries are pruned on read. */
+export declare function readSkips(storage: SkipStorage, now: number): Promise<SkipEntry[]>;
+/** The primary skip entry in effect, or null. An entry 24 h old or more, from the future, or
+ *  malformed is deleted on read. */
 export declare function readSkip(storage: SkipStorage, now: number): Promise<SkipEntry | null>;
-/** Record a release not to try again; it replaces any entry. */
+/** Record a release not to try again; replaces any prior entry. */
 export declare function writeSkip(storage: SkipStorage, entry: SkipEntry): Promise<void>;
+/** Add or refresh one skip entry while preserving other live entries (for multi-tier cascades so
+ *  two failing remote tiers do not overwrite each other and ping-pong). */
+export declare function addSkip(storage: SkipStorage, entry: SkipEntry, now?: number): Promise<SkipEntry[]>;
 export type Decision = {
     source: "bundled";
     reason: string;
@@ -72,19 +99,28 @@ export interface DecideInput {
     bundledId: string;
     /** The skip entry in effect (readSkip), or null. */
     skip: SkipEntry | null;
+    /** Whether the browser/device has a usable WebGPU adapter (default false). */
+    webGpuAvailable?: boolean;
 }
 /** Which release to load, before anything is fetched. */
-export declare function decide({ field, running, bundledId, skip }: DecideInput): Decision;
+export declare function decide({ field, running, bundledId, skip, webGpuAvailable }: DecideInput): Decision;
 /**
  * The skip-list's clearing: the entry goes when the field is absent, or when the pointer names another
  * (id, sha256), so that a later move back to the skipped release is tried again. Returns the entry
  * still in effect.
  */
 export declare function clearStaleSkip(storage: SkipStorage, field: PointerField, skip: SkipEntry | null): Promise<SkipEntry | null>;
+export interface RefusalRecordedOptions {
+    /** Whether the refusing release pointer has `requiresWebGpu: true`. */
+    requiresWebGpu?: boolean;
+    /** Number of consecutive post-preparing refusals observed for this `(id, sha256)` pointer. */
+    consecutiveFailures?: number;
+}
 /**
- * Whether a worker refusal (rule 10) goes on the skip-list: only a refusal that came before the
- * worker said it was preparing the models (the files and their bindings were judged), and never
- * the runtime's catch-all (`unexpected:`, a transient read, crypto or memory failure) or the
- * frame's own errors.
+ * Whether a worker refusal (rule 10) goes on the skip-list:
+ * - Never for the runtime's catch-all (`unexpected:`) or the frame's own errors.
+ * - Always for refusals before the worker said it was preparing the models (files/bindings judged).
+ * - After `sawPreparing`, only for deterministic WebGPU/GPU-OOM errors or repeated consecutive
+ *   refusals (`>= 2` on WebGPU pointers, `>= 3` otherwise) so broken GPU models stop crash-looping.
  */
-export declare function refusalRecorded(reason: string, sawPreparing: boolean): boolean;
+export declare function refusalRecorded(reason: string, sawPreparing: boolean, options?: RefusalRecordedOptions): boolean;

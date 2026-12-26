@@ -2,7 +2,7 @@ export type PoolVersion = 1 | 2;
 /** How a fractional box becomes whole-pixel crop edges. Every contract truncates: each edge is
  *  clipped to the frame and cut down to a whole number (see `cropRgba`). */
 export type CropEdges = "truncate";
-export type PreprocessingId = "full128";
+export type PreprocessingId = "full128" | "dinov2_224";
 /** A preprocessing contract, as a release document and a bank file write it. */
 export interface PreprocessingContract {
     id: PreprocessingId;
@@ -12,10 +12,14 @@ export interface PreprocessingContract {
     centerMask: boolean;
     poolVersion: PoolVersion;
     crop: CropEdges;
+    /** Value range when not the legacy `[-1, 1]` scale: `"01"` divides float32 cell means by 255. */
+    range?: "01";
 }
 /**
- * The contracts this runtime implements. `full128` is the whole crop pooled to 128 x 128 with
- * pool version 2 and normalized; the aspect ratio is not preserved.
+ * The contracts this runtime implements.
+ * - `full128`: whole crop pooled to 128 x 128 with pool version 2 and normalized to `[-1, 1]`.
+ * - `dinov2_224`: whole crop pooled to 224 x 224 with pool version 2 and scaled to `[0, 1]`
+ *   (the exported DINOv2 ONNX graph applies ImageNet RGB mean/std internally).
  */
 export declare const PREPROCESSING: Readonly<Record<PreprocessingId, Readonly<PreprocessingContract>>>;
 export declare function isPreprocessingId(v: unknown): v is PreprocessingId;
@@ -34,7 +38,7 @@ export declare function boxAverageRgb(rgba: Uint8ClampedArray | Uint8Array, srcW
  * An RGBA crop as the model tensor of a contract: `3 * size * size` float32 values, channel
  * first.
  */
-export declare function toContractTensor(rgba: Uint8ClampedArray | Uint8Array, srcW: number, srcH: number, contract: Pick<PreprocessingContract, "size" | "poolVersion">): Float32Array;
+export declare function toContractTensor(rgba: Uint8ClampedArray | Uint8Array, srcW: number, srcH: number, contract: Pick<PreprocessingContract, "size" | "poolVersion" | "range">): Float32Array;
 /**
  * A square channel-first tensor turned `k` quarter turns counter-clockwise in the image plane
  * (numpy.rot90 over the two spatial axes). `k = 0` returns the tensor itself. The recognizer

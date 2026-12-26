@@ -47,6 +47,9 @@ export interface ChooseDeps extends Omit<RemoteLoadDeps, "onDownloading"> {
      *  `parsePointers` picks the highest matching `minimumExtensionVersion` for `running` and
      *  falls back to `readReleaseField()`. */
     readReleasesField?(): Promise<unknown>;
+    /** Optional capability flag: set `true` when the browser/device has a usable WebGPU adapter
+     *  so `requiresWebGpu: true` pointers in `releases[]` (or `release`) are eligible. Defaults to `false`. */
+    webGpuAvailable?: boolean;
     /** The running extension's version. */
     running: string;
     now(): number;

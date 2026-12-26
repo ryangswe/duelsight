@@ -17,7 +17,19 @@ import { RELEASE_PATH, SETTINGS_URL, WORKER_PATH } from "../constants.js";
 import { SETTINGS_SCHEMA } from "../settings/store.js";
 import { FACTS_CHANNEL, parseFactsRequest } from "../shared/messages.js";
 import { productConfig } from "../shared/product.js";
-import { buildCardTable, chooseRelease, decisionLine, recordSkip, type ReleaseDecision } from "../../vendor/cardvision-browser/remote-release.js";
+import {
+  buildCardTable,
+  checkRemoteSpatial,
+  chooseRelease,
+  chosenBeforeFetch,
+  decisionLine,
+  parseSpatialPointer,
+  recordSkip,
+  spatialFallbackRequest,
+  spatialLine,
+  type ReleaseDecision,
+  type RemoteReleaseChoice,
+} from "../../vendor/cardvision-browser/remote-release.js";
 import type { FrameAnalysis } from "../../vendor/cardvision-browser/cardvision.js";
 import { createSettingsCore, startHostCompute, type WorkerLike } from "../../vendor/cardvision-browser/host-compute.js";
 // The key the settings are kept under, from the host's settings core. compute.js already has that
@@ -27,6 +39,7 @@ import type { LAST_GOOD_KEY as HOST_LAST_GOOD_KEY } from "../../vendor/cardvisio
 import { createFactsChannel } from "./frame.js";
 import { buildLoadRequest } from "./load-request.js";
 import { createPrefetcher } from "./prefetch.js";
+import { hasWebGpuPointer, probeWebGpuAvailable, rawPointerFor } from "./remote-stages.js";
 import type { CardRef } from "../settings/templates.js";
 import type { CardTable } from "../tooltip/card-data.js";
 
@@ -38,6 +51,8 @@ declare const __IDLE_UNLOAD_MS__: number | null;
 
 // Dev builds only: per-frame figures for the smoke check.
 const frames: Array<Record<string, number | null>> = [];
+let spatialBytes: number | null = null;
+let spatialReason: string | null = null;
 
 // Dev builds only: when this page finished loading, and when the first message from the video page
 // arrived (the content script's hello), in epoch ms. The hover browser test reports the difference.
@@ -110,13 +125,22 @@ void (async () => {
       // A build with no settings address never fetches anything: the bundled release only.
       ...(settingsUrl !== null
         ? {
-            chooseRelease: (hooks: { onDownloading(): void }) =>
-              chooseRelease(
+            chooseRelease: async (hooks: { onDownloading(): void }): Promise<RemoteReleaseChoice> => {
+              const running = chrome.runtime.getManifest().version;
+              const s = (await createSettingsCore(SETTINGS_SCHEMA, chrome.storage.local).read()).settings;
+              const releaseField = s.release ?? null;
+              const releasesField = s.releases ?? null;
+              const spatialEnabled = s.spatial !== false;
+              const webGpuAvailable = hasWebGpuPointer({ release: releaseField, releases: releasesField }, running)
+                ? await probeWebGpuAvailable()
+                : false;
+              const choice = await chooseRelease(
                 {
                   storage: chrome.storage.local,
-                  readReleaseField: async () => (await createSettingsCore(SETTINGS_SCHEMA, chrome.storage.local).read()).settings.release ?? null,
-                  readReleasesField: async () => (await createSettingsCore(SETTINGS_SCHEMA, chrome.storage.local).read()).settings.releases ?? null,
-                  running: chrome.runtime.getManifest().version,
+                  readReleaseField: async () => releaseField,
+                  readReleasesField: async () => releasesField,
+                  webGpuAvailable,
+                  running,
                   now: () => performance.now(),
                   bundled: loadRequest,
                   buildCardTable: (catalog) => buildCardTable(catalog, { printed: CONFIG.printedNumber === "catalog" }),
@@ -126,7 +150,38 @@ void (async () => {
                   extensionUrl: (path) => chrome.runtime.getURL(path),
                 },
                 hooks,
-              ),
+              );
+              const rawSelected = rawPointerFor(
+                { release: releaseField, releases: releasesField },
+                running,
+                webGpuAvailable,
+                choice.pointer,
+              );
+              const spField = parseSpatialPointer(rawSelected);
+              const bundledFallback = spatialFallbackRequest(loadRequest, spField);
+              if (choice.source === "bundled") {
+                return chosenBeforeFetch(choice.reason) || choice.reason === "webgpu-required"
+                  ? choice
+                  : { ...choice, request: bundledFallback };
+              }
+              let request = choice.request;
+              if (spField.kind !== "absent") {
+                try {
+                  const spCheck = await checkRemoteSpatial(spField, spatialEnabled, { fetch: (...args) => fetch(...args), sha256Hex, settingsUrl });
+                  spatialReason = spCheck.ok ? "ok" : spCheck.reason;
+                  console.info(spatialLine(CONFIG.name, choice.pointer.id, spCheck));
+                  if (spCheck.ok) {
+                    request = { ...request, spatialUrl: spCheck.url, spatialIndexSha256: spCheck.indexSha256, spatialLazy: true };
+                  }
+                } catch (error) {
+                  spatialReason = `spatial-unexpected:${String(error)}`;
+                  console.info(`[${CONFIG.name}] spatial source=off reason=${spatialReason} pointer=${choice.pointer.id}`);
+                }
+              } else {
+                spatialReason = "spatial-absent";
+              }
+              return { ...choice, request, fallback: bundledFallback };
+            },
             recordSkip: (pointer, reason) => void recordSkip(chrome.storage.local, pointer, reason).catch(() => undefined),
           }
         : {}),
@@ -135,6 +190,21 @@ void (async () => {
         // Local only, never sent: no page, channel, video, frame or card.
         console.info(decisionLine(CONFIG.name, d, bundledId));
       },
+      onSpatialStatus: (status) => {
+        if (__DEV__) spatialBytes = status.bytes;
+        if (status.state === "ready" && lastDecision?.source === "remote") {
+          spatialReason = "ok";
+        } else if (
+          status.state === "off" &&
+          status.reason &&
+          status.reason !== "worker-restarted" &&
+          status.reason !== "idle-unload" &&
+          lastDecision?.source === "remote"
+        ) {
+          spatialReason = `spatial-runtime:${status.reason}`;
+          console.info(`[${CONFIG.name}] spatial source=off reason=${spatialReason} pointer=${lastDecision.pointer ?? "-"}`);
+        }
+      },
     },
     observe: {
       onShown: channel.onShown,
@@ -142,12 +212,13 @@ void (async () => {
         prefetcher.onAnalysis(analysis);
         if (__DEV__) {
           const faces = analysis.boxes.filter((b) => b.face);
-              frames.push({
-                analyzeMs: analysis.timings.analyzeMs,
-                detectorMs: analysis.timings.detectorMs,
-                recognizeMs: analysis.timings.recognizeMs,
-                faces: faces.length,
-              });
+          frames.push({
+            analyzeMs: analysis.timings.analyzeMs,
+            detectorMs: analysis.timings.detectorMs,
+            recognizeMs: analysis.timings.recognizeMs,
+            spatialMs: analysis.timings.spatialMs ?? null,
+            faces: faces.length,
+          });
           if (frames.length > 200) frames.shift();
         }
       },
@@ -185,6 +256,9 @@ void (async () => {
         restarts: frame.restarts,
         stopped: frame.stopped,
         release: { source: frame.release.source, id: frame.release.id, reason: frame.release.reason, decision: lastDecision },
+        spatial: status?.spatial ?? null,
+        spatialBytes,
+        spatialReason,
         frames,
         loadedAt,
         helloAt,

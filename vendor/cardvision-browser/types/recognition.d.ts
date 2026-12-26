@@ -3,8 +3,9 @@ import type { Frame } from "./detector/detector.js";
 import type { BatchEmbedder } from "./embedder.js";
 import { type GeometricEvidence } from "./geometric/fusion.js";
 import type { GeometricStage } from "./geometric/stage.js";
-import type { AcceptRule, EmbeddingRecognizer, ScoredMatch } from "./recognizer.js";
+import type { AcceptRule, AllowlistOptions, EmbeddingRecognizer, ScoredMatch, TopKCandidate } from "./recognizer.js";
 import type { SpatialStage } from "./spatial/stage.js";
+import { type OccluderRegion } from "./spatial/mask.js";
 import { type TiltedRetrySettings } from "./tilt.js";
 /** Among boxes whose look reaches tau, one that overlaps a better one by this much is dropped. */
 export declare const ACCEPTED_NMS_IOU = 0.3;
@@ -96,6 +97,8 @@ export interface ScoredProposal {
     /** With the tilted retry, on a face it would have tried but its cap (`maxFacesPerFrame`) left
      *  out on this frame: true. The face is answered by its upright look. Absent otherwise. */
     tiltedSkipped?: true;
+    /** Optional top-K distinct-identity candidates when `topK` > 0 was requested. */
+    topK?: readonly TopKCandidate[];
 }
 /** What the tilted retry did with one face (Python: `TiltedOutcome.to_json`). */
 export interface TiltedEvidence {
@@ -207,7 +210,7 @@ export declare function keepAfterNms(proposals: ReadonlyArray<Pick<ScoredProposa
  * With `rotatedOutlines`, every proposal whose score reaches tau carries its card's `outline`,
  * from the same crop; nothing else changes.
  */
-/** Optional subset / cache controls for focus-only and incremental ambient recognition. */
+/** Optional subset, cache, allowlist, and top-K controls for `recognizeFrame`. */
 export interface RecognizeSubsetOptions {
     /** When set, only face indices (in `faces`, after minCropPx filtering) in this set are
      *  embedded; others reuse `cachedProposals` or stay lightweight unverified placeholders. */
@@ -215,6 +218,15 @@ export interface RecognizeSubsetOptions {
     /** Already-recognized proposals keyed by face index (e.g., from an earlier focus pass or
      *  16x16 crop-diff cache) to merge without re-embedding. */
     cachedProposals?: ReadonlyMap<number, ScoredProposal>;
+    /** Optional candidate-set restriction or soft prior applied during bank scoring. */
+    allowlist?: AllowlistOptions;
+    /** When > 0, populate `proposal.topK` with the top-K distinct-identity candidates. */
+    topK?: number;
+    /** Optional card-id -> name map used to populate `TopKCandidate.name`. */
+    names?: ReadonlyMap<string, string>;
+    /** Optional physical occluder boxes/quads (e.g. `cls === 2` hands) used to mask occluded
+     *  patch cells automatically when `SpatialStage` verifies a card. */
+    occluders?: readonly OccluderRegion[];
 }
 export declare function recognizeFrame(frame: Frame, embedder: BatchEmbedder, recognizer: EmbeddingRecognizer, faces: readonly Candidate[], minCropPx?: number, stage?: GeometricStage | null, tilted?: TiltedRun | null, rotatedOutlines?: boolean, geometricFocus?: {
     x: number;

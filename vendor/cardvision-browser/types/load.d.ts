@@ -2,7 +2,7 @@ import type { Frame } from "./detector/detector.js";
 import type { Cv } from "./geometric/features.js";
 import { type GeometricStage, type StageIndex, type StageVoter } from "./geometric/stage.js";
 import { SpatialStage } from "./spatial/stage.js";
-import type { FrameAnalysis, Pipeline } from "./pipeline.js";
+import type { AnalyzeOptions, FrameAnalysis, Pipeline } from "./pipeline.js";
 import type { ExecutionProvider } from "./providers.js";
 import { type CatalogCard, type ReleaseDeps, type VisionRelease } from "./release.js";
 /** A release could not be loaded. `reason` says why; nothing was loaded. */
@@ -11,9 +11,13 @@ export declare class ReleaseError extends Error {
     constructor(reason: string);
 }
 export interface LoadOptions {
-    /** URL of the folder that holds ONNX Runtime's `.wasm` files. Needed in a browser unless
-     *  they sit beside the script; leave it out under Node. */
-    wasmPaths?: string;
+    /** URL of the folder that holds ONNX Runtime's `.wasm` files, or an explicit `{ mjs, wasm }`
+     *  URL map (letting hosts with per-file size caps serve the `.mjs` glue same-origin and load
+     *  the `.wasm` binary from object storage / R2). Leave out under Node. */
+    wasmPaths?: string | {
+        mjs?: string;
+        wasm?: string;
+    };
     /** The execution providers to try, in order, in place of the release's own list. */
     providers?: readonly ExecutionProvider[];
     /** How bytes are fetched and hashed, in place of `fetch` and the Web Crypto API. */
@@ -120,7 +124,7 @@ export declare function loadRelease(releaseUrl: string | URL, options?: LoadOpti
  * one video are expected in order, one call at a time; pass `videoTimeSec` so that a seek
  * resets what is carried between frames.
  */
-export declare function analyzeFrame(loaded: LoadedRelease, frame: Frame, videoTimeSec?: number): Promise<FrameAnalysis>;
+export declare function analyzeFrame(loaded: LoadedRelease, frame: Frame, videoTimeSec?: number, options?: AnalyzeOptions): Promise<FrameAnalysis>;
 /** The loaders of a geometric stage's three parts. */
 export interface GeometricLoaders {
     loadIndex(manifestUrl: string, opts: {

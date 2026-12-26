@@ -18,6 +18,13 @@ export interface PinnedFile {
     sha256: string;
     bytes: number;
 }
+/** Optional calibrated operating-point metadata carried alongside `accept` / `detector.decode`. */
+export interface ReleaseCalibration {
+    tau?: number;
+    delta?: number;
+    minRawScore?: number;
+    handThreshold?: number;
+}
 /** A release document, checked and narrowed to what the runtime acts on. */
 export interface VisionRelease {
     id: string;
@@ -69,6 +76,9 @@ export interface VisionRelease {
     /** The optional `tiltedRetry` block (tilt.ts): null when the release does not turn the
      *  tilted retry on. */
     tiltedRetry: TiltedRetrySettings | null;
+    /** Optional `calibration` block recording calibrated operating points (`tau`, `delta`,
+     *  `minRawScore`, `handThreshold`). Null when omitted. */
+    calibration: ReleaseCalibration | null;
 }
 /**
  * Whether a path is a plain relative one that stays inside the folder of the release document.

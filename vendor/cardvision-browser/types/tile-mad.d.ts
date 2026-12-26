@@ -9,10 +9,19 @@ export interface TileMadResult {
     /** True when the frame matched the previous signature within the configured threshold. */
     staticFrame: boolean;
 }
+/** Normalized `[0..1]` rectangle on the video frame. */
+export interface NormalizedTileRect {
+    x: number;
+    y: number;
+    width: number;
+    height: number;
+}
+/** Build a 48-tile boolean mask marking tiles whose area overlaps `excludeRects` by `>= 0.5`. */
+export declare function excludedTileMask(excludeRects?: readonly NormalizedTileRect[]): Uint8Array | null;
 /** Sample 4x4 luma points per tile across an 8x6 grid into a flat Uint8Array of 768 bytes. */
 export declare function tileSignature(frame: Frame): Uint8Array;
-/** Largest per-tile Mean Absolute Difference between two 8x6 signatures. */
-export declare function maxTileMadOf(a: Uint8Array, b: Uint8Array): number;
+/** Largest per-tile Mean Absolute Difference between two 8x6 signatures, skipping tiles marked in `excludeMask`. */
+export declare function maxTileMadOf(a: Uint8Array, b: Uint8Array, excludeMask?: Uint8Array | null): number;
 /** Stateful 8x6 Tile-Max MAD gate tracking the last analyzed frame's signature. */
 export declare class TileMadGate {
     readonly threshold: number;
@@ -22,13 +31,13 @@ export declare class TileMadGate {
     constructor(threshold?: number);
     /** Compare `frame` against the last committed frame. Does NOT commit until `commit` is called
      *  (or `observe` is called, which commits automatically on non-static frames). */
-    check(frame: Frame): TileMadResult & {
+    check(frame: Frame, excludeRects?: readonly NormalizedTileRect[]): TileMadResult & {
         signature: Uint8Array;
     };
     /** Record `signature` as the reference frame after an analysis completes. */
     commit(signature: Uint8Array, width: number, height: number): void;
     /** Check and automatically commit when the frame is not static. */
-    observe(frame: Frame): TileMadResult;
+    observe(frame: Frame, excludeRects?: readonly NormalizedTileRect[]): TileMadResult;
     /** Forget the reference frame (seek, discontinuity, new source). */
     reset(): void;
 }

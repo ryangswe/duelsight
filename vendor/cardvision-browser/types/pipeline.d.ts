@@ -1,3 +1,4 @@
+import type { Quad } from "./boxes.js";
 import type { EmbeddingBank } from "./bank.js";
 import type { Frame, FrameDetector } from "./detector/detector.js";
 import type { BatchEmbedder } from "./embedder.js";
@@ -8,7 +9,7 @@ import { type HoverSelection } from "./hover-layer.js";
 export { hoverAt, hoverCardsOf } from "./hover-at.js";
 import { type IdentityDisplay, type IdentityGroups } from "./identity.js";
 import { type Orientation, type TiltedEvidence } from "./recognition.js";
-import { type AcceptRule } from "./recognizer.js";
+import { type AcceptRule, type AllowlistMode, type TopKCandidate } from "./recognizer.js";
 import type { SpatialStage } from "./spatial/stage.js";
 import type { TiltedRetrySettings } from "./tilt.js";
 /** How off-pointer ambient outlines are populated:
@@ -55,6 +56,8 @@ export interface FaceResult {
      *  card (or none: `scale` null) and the answer before it (Python: `TiltedOutcome.to_json`).
      *  When a rectangle named the card, the fields above are its look's. */
     tilted?: TiltedEvidence;
+    /** Optional top-K distinct-identity candidates when `AnalyzeOptions.topK` > 0. */
+    topK?: readonly TopKCandidate[];
 }
 /** One detected card of a frame. */
 export interface BoxResult {
@@ -67,6 +70,24 @@ export interface BoxResult {
     className: string;
     /** The recognizer's conclusion, for a face; null for any other class. */
     face: FaceResult | null;
+    /** Predicted 4-corner quad in analysis-frame pixels when the detector outputs quads. */
+    quad?: Quad;
+}
+/** Why a raw detector box was dropped before recognition. */
+export type DroppedBoxReason = "excluded_rect" | "too_small";
+/** One raw detector box dropped before recognition (only populated when `AnalyzeOptions.includeDroppedBoxes` is true). */
+export interface DroppedBoxResult {
+    /** `[x, y, width, height]` in pixels of the analyzed frame, clipped to the frame. */
+    box: [number, number, number, number];
+    /** The detector's score. */
+    score: number;
+    /** The detector's class index and its name. */
+    cls: number;
+    className: string;
+    /** Why this box did not enter recognition. */
+    reason: DroppedBoxReason;
+    /** Predicted 4-corner quad in analysis-frame pixels when the detector outputs quads. */
+    quad?: Quad;
 }
 /** Everything found in one analyzed frame. Plain data: it can be sent between threads. */
 export interface FrameAnalysis {
@@ -74,6 +95,9 @@ export interface FrameAnalysis {
     frame: StageSize;
     /** The valid detections, best detector score first. */
     boxes: BoxResult[];
+    /** Detector boxes dropped before recognition (`too_small` or `excluded_rect`); present only
+     *  when `AnalyzeOptions.includeDroppedBoxes` is true. */
+    droppedBoxes?: readonly DroppedBoxResult[];
     /** The hover layer under the release's selection, bottom of the stack first. */
     hover: {
         selection: HoverSelection;
@@ -146,6 +170,32 @@ export interface AnalyzeOptions {
     /** Forward video-time jump (seconds) treated as a seek discontinuity. Defaults to the
      *  pipeline's `discontinuityForwardSec` (`DISCONTINUITY_FORWARD_SEC = 5`). */
     discontinuityForwardSec?: number;
+    /** Optional candidate-set restriction or soft prior (card IDs). */
+    allowlist?: ReadonlySet<string> | readonly string[];
+    /** Expand allowlist card IDs across all printings sharing an identity group. Default `true`. */
+    expandIdentityGroups?: boolean;
+    /** `"filter"` restricts scoring strictly to allowed rows; `"boost"` adds `allowlistBoost`. Default `"filter"`. */
+    allowlistMode?: AllowlistMode;
+    /** Additive score prior used when `allowlistMode === "boost"`. Default `0.06`. */
+    allowlistBoost?: number;
+    /** When > 0, populate `FaceResult.topK` with the top-K distinct-identity candidates per face. */
+    topK?: number;
+    /** Normalized `[0..1]` overlay/facecam exclusion rects: faces overlapping by `>= excludeOverlap`
+     *  are skipped before recognition to avoid self-detection loops and wasted embeddings. */
+    excludeRects?: ReadonlyArray<{
+        x: number;
+        y: number;
+        width: number;
+        height: number;
+    }>;
+    /** Minimum fraction of a face box's area intersecting an `excludeRect` to exclude it. Default `0.5`. */
+    excludeOverlap?: number;
+    /** True reuses the 16x16 crop-diff cache across non-static frames to skip re-embedding unchanged
+     *  card boxes (used by `CardAppearanceScanner` for broadcast & VOD scanning). Default `false`. */
+    reuseCropDiff?: boolean;
+    /** When true, attach detector boxes dropped by `minCropPx` or `excludeRects` to
+     *  `FrameAnalysis.droppedBoxes` for debug inspection. Default `false`. */
+    includeDroppedBoxes?: boolean;
 }
 export interface PipelineOptions {
     detector: FrameDetector;
@@ -217,6 +267,7 @@ export declare class Pipeline {
     private readonly discontinuityForwardSec;
     private readonly cropDiff;
     private tileGate;
+    private lastScoringKey;
     /** Cached latest analyzed frame & detector boxes for zero-detector `hoverCached()`,
      *  8x6 Tile-Max MAD static skips, and Phase-2 `stepAmbientIdle()`. */
     private cached;

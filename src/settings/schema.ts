@@ -52,6 +52,8 @@ export interface Settings {
   release?: unknown;
   /** Optional version-targeted `releases[]` array as written; see the vendored remote-release module. */
   releases?: unknown;
+  /** Optional zero-OpenCV spatial stage kill switch; absent means on, `false` turns it off. */
+  spatial?: boolean;
 }
 
 export interface Validation {
@@ -165,6 +167,13 @@ export function detailsUrl(details: DetailsSource, settingsUrl: string | null): 
   return url.origin === base.origin ? url.href : null;
 }
 
+function spatialField(value: unknown, problems: string[]): boolean | undefined {
+  if (value === undefined || value === null) return undefined;
+  if (typeof value === "boolean") return value;
+  problems.push("spatial: ignored (not true or false); the stage stays on");
+  return undefined;
+}
+
 /** Validate a parsed settings file. */
 export function validateSettings(raw: unknown, allowedHosts: readonly string[] = IMAGE_HOSTS): Validation {
   const fail = (problem: string): Validation => ({ settings: null, problems: [problem] });
@@ -200,6 +209,7 @@ export function validateSettings(raw: unknown, allowedHosts: readonly string[] =
     if (problem) problems.push(`fallbacks[${i}] dropped: ${problem}`);
     return problem === null;
   });
+  const spatial = spatialField(raw.spatial, problems);
   return {
     settings: {
       schemaVersion: 1,
@@ -212,6 +222,7 @@ export function validateSettings(raw: unknown, allowedHosts: readonly string[] =
       localDetails: localDetailsFields(raw, problems),
       release: raw.release === undefined ? null : raw.release,
       ...(raw.releases !== undefined ? { releases: raw.releases } : {}),
+      ...(spatial !== undefined ? { spatial } : {}),
     },
     problems,
   };

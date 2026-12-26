@@ -10,9 +10,20 @@ export interface PushBox {
 export interface PushHoverCard {
     cardId: string;
     name: string;
+    /** The remote release the card was recognized with; absent for the bundled release. */
+    releaseId?: string;
     box: PushBox;
     others: readonly PushBox[];
+    /** Turned outline fields (same contract as `ShownCard`); absent for an upright card. */
+    rotation?: number;
+    localWidth?: number;
+    localHeight?: number;
     held?: true;
+}
+/** Frame grabbed from the video element for `identify`. */
+export interface GrabbedFrame {
+    bitmap: unknown;
+    frameId: number;
 }
 /** Recognized off-pointer card reported by Phase-2 `"recognized-idle"` ambient passes. */
 export interface AmbientCard {
@@ -68,6 +79,10 @@ export type PushWorkerReq = {
 /** Replies from the worker over the private MessagePort. */
 export type PushWorkerRes = {
     kind: "ready";
+    analysisWidth?: {
+        min: number;
+        max: number;
+    };
 } | {
     kind: "answer";
     seq: number;
@@ -110,15 +125,23 @@ export interface PushControllerDeps {
     hold?: PushHoldMode;
     /** Ambient overlay strategy. Default `"off"` (Phase-1 focus-only tooltip only). */
     ambientMode?: AmbientMode;
-    /** Grab the current video picture only when `frameId` changed since the worker's cached frame. */
-    grabFrame: () => {
-        bitmap: unknown;
-        frameId: number;
-    } | null;
+    /** Grab the current video picture only when `frameId` changed since the worker's cached frame.
+     *  May return synchronously or a Promise (e.g. `createImageBitmap`); stale bitmaps resolved after
+     *  a leave, discontinuity, crash, or stop are closed automatically. */
+    grabFrame: () => GrabbedFrame | null | Promise<GrabbedFrame | null>;
     /** Spawn (or resume) worker over a private port; `bundledFallback` is true on crash restart. */
     spawnWorker: (bundledFallback: boolean, onMessage: (res: PushWorkerRes) => void) => PrivatePort;
     /** Called whenever the shown tooltip card changes (Phase-1 priority). */
     onShown: (card: PushHoverCard | null) => void;
+    /** Called when the worker reports `ready`, with the release's analysis width if supplied. */
+    onReady?: (analysisWidth?: {
+        min: number;
+        max: number;
+    }) => void;
+    /** Called after `checkIdle()` unloads an idle worker so a host can tear down its frames. */
+    onIdle?: () => void;
+    /** Called when the worker enters the terminal `"failed"` state after exhausting restarts. */
+    onError?: (reason: string) => void;
     /** Called with detector face boxes when `ambientMode` is `"boxes"` or `"recognized-idle"`. */
     onAmbientBoxes?: (boxes: readonly PushBox[]) => void;
     /** Called with incrementally recognized off-pointer cards when `ambientMode === "recognized-idle"`. */
@@ -159,13 +182,15 @@ export declare function attachVideoFrameCounter(video: VideoFrameSource, onFrame
 export declare class PushHoverController {
     private readonly deps;
     private readonly limits;
-    private readonly holdMode;
+    private holdMode;
     private readonly ambientMode;
     private port;
     private workerState;
     private restarts;
     private seq;
     private ambientSeq;
+    private grabSeq;
+    private grabbing;
     private inFlight;
     private ambientInFlight;
     private pointerNeedsPush;
@@ -175,6 +200,7 @@ export declare class PushHoverController {
     private workerCachedFrameId;
     private lastAnsweredFrameId;
     private lastAnsweredPoint;
+    private inFlightPoint;
     private currentFrameId;
     private pendingAmbient;
     private pointer;
@@ -184,6 +210,8 @@ export declare class PushHoverController {
     private hold;
     constructor(deps: PushControllerDeps);
     get state(): PushControllerState;
+    /** Switch hold mode (e.g. when `keepCard` changes in storage) without restarting the worker. */
+    setHold(mode: PushHoldMode): void;
     /** Called from trusted pointermove / pointerdown inside the video picture. Untrusted events are ignored. */
     onPointer(ev: {
         isTrusted: boolean;
