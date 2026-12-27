@@ -373,6 +373,10 @@ export declare class SessionCore {
     /** Whether the geometric stage is ready: only then does a focus look retry the pointer's group
      *  uncapped (without a stage the worker ignores the scope). */
     private stageReady;
+    /** True while `onFrameResult` is applying a freshly received analysis (so `newReadingHold` can
+     *  distinguish a hold started from a fresh result vs one started provisionally from a cached
+     *  pre-move analysis while the video has moved on or a newer capture is in flight). */
+    private inFrameResult;
     /** The newest look that came back analyzed (`LastLook`). */
     private lastLook;
     private requestCapture;

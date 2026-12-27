@@ -11,6 +11,7 @@ export interface BoardCandidate {
     readonly cardId: string;
     readonly name: string | null;
     readonly similarity: number;
+    readonly priorBoost?: number;
 }
 export interface BoardObservation {
     readonly detIndex: number;
@@ -27,10 +28,21 @@ export interface BoardObservation {
     readonly embedding?: Float32Array | readonly number[] | null;
     readonly overlapFrac?: number;
     readonly overlapDetIndices?: readonly number[];
-    readonly glareFrac?: number;
+    readonly glareFrac?: number | null;
+    readonly sharpness?: number | null;
+    readonly hazeContrast?: number | null;
     readonly motionScore?: number;
     readonly qualityScore?: number;
     readonly usedSpatialEscalation?: boolean;
+}
+export interface ArchetypeCatalogOptions {
+    readonly bankSize: number;
+    readonly boost?: number;
+    readonly maxTagFrac?: number;
+    readonly minCleanSeeds?: number;
+    readonly maxActiveTags?: number;
+    readonly cleanSeedTau?: number;
+    readonly cleanSeedDelta?: number;
 }
 export interface ZonePrior {
     readonly name: string;
@@ -47,9 +59,16 @@ export interface BoardStepOptions {
 export interface BoardGraphConfig {
     tauSingle?: number;
     deltaSingle?: number;
+    fastLockMaxGlare?: number;
+    fastLockMinSharpness?: number;
+    fastLockMinHaze?: number;
     tauConsensus?: number;
     deltaConsensus?: number;
     minConsensusObs?: number;
+    poolQualityPower?: number;
+    poolTopK?: number;
+    poolMissingFloor?: number;
+    minPoolWeight?: number;
     moveVelFrac?: number;
     motionHandThresh?: number;
     handCoverThresh?: number;
@@ -67,6 +86,7 @@ export interface BoardGraphConfig {
     decklistBoost?: number;
     decklistOfflistPenalty?: number;
     zonePriors?: readonly ZonePrior[];
+    priorAmbiguityGated?: boolean;
     maxTotalPriorBoost?: number;
     minRawSimForLock?: number;
     includeBacks?: boolean;
@@ -154,6 +174,15 @@ export declare class BoardGraph {
     private decklistBoost;
     private decklistOfflistPenalty;
     private zonePriors;
+    private archTagToIdents;
+    private archIdentToTags;
+    private archBoost;
+    private archMinSeeds;
+    private archMaxActive;
+    private archCleanTau;
+    private archCleanDelta;
+    private readonly archVotes;
+    private readonly archSeededTracks;
     private readonly removedOrder;
     private readonly frameAllBoxes;
     private readonly frameTimes;
@@ -166,7 +195,12 @@ export declare class BoardGraph {
     }): void;
     /** Hot-swap Layer-3 spatial zone soft priors. */
     setZonePriors(priors: readonly ZonePrior[]): void;
-    /** Clear accumulated match-seen prior identities without dropping active tracks. */
+    /** Enable opt-in narrow-tag auto-inferred archetype priors (zero user decklist).
+     *  Tags covering more than `maxTagFrac * bankSize` identities are excluded automatically. */
+    setArchetypeCatalog(tagToIdentities: ReadonlyMap<string, readonly string[] | ReadonlySet<string>> | Record<string, readonly string[] | ReadonlySet<string>> | null, opts?: ArchetypeCatalogOptions): void;
+    private activeArchetypeIdentities;
+    private recordArchetypeSeed;
+    /** Clear accumulated match-seen and archetype prior state without dropping active tracks. */
     resetMatchMemory(): void;
     reset(): void;
     private markRemoved;

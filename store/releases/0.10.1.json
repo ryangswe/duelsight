@@ -1,0 +1,21 @@
+{
+  "version": "0.10.1",
+  "chrome": {
+    "submit": "auto",
+    "publish": "default"
+  },
+  "firefox": {
+    "releaseNotes": {
+      "en-US": "0.10.1/amo-release-notes.en-US.md"
+    },
+    "approvalNotes": "0.10.1/amo-approval-notes.md"
+  },
+  "permissionsChanged": false,
+  "before": [
+    {
+      "url": "https://cdn.duelsight.com/privacy.html",
+      "sha256": "a50b2938b5075ff9daaabfe14860d3a2cab10bbe80901349e3b0e96765ccd29c",
+      "why": "PRIVACY.md changed since 0.10.0 (remote model releases may fetch small byte ranges of a spatial verification index): the privacy page the stores link to must be this version's (node scripts/privacy-page.mjs)"
+    }
+  ]
+}

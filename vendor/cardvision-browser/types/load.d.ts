@@ -1,4 +1,5 @@
 import type { Frame } from "./detector/detector.js";
+import { type FrameEvidenceV1 } from "./frame-evidence.js";
 import type { Cv } from "./geometric/features.js";
 import { type GeometricStage, type StageIndex, type StageVoter } from "./geometric/stage.js";
 import { SpatialStage } from "./spatial/stage.js";
@@ -125,6 +126,17 @@ export declare function loadRelease(releaseUrl: string | URL, options?: LoadOpti
  * resets what is carried between frames.
  */
 export declare function analyzeFrame(loaded: LoadedRelease, frame: Frame, videoTimeSec?: number, options?: AnalyzeOptions): Promise<FrameAnalysis>;
+/** Input accepted by `recognizeImage`: raw RGBA `Frame`/`ImageData` (Node, Worker, Browser)
+ *  or any browser drawable image/video/canvas/bitmap source. */
+export type RecognizeImageSource = Frame | HTMLImageElement | HTMLVideoElement | ImageBitmap | HTMLCanvasElement | OffscreenCanvas;
+/** Stateless single-image options for `recognizeImage` (temporal tracking is always disabled). */
+export type RecognizeImageOptions = Omit<AnalyzeOptions, "tracks" | "reuseCropDiff" | "discontinuityForwardSec">;
+/**
+ * Stateless single-image recognition returning canonical `FrameEvidenceV1` (with `releaseId` /
+ * `recognizerId` metadata and zero temporal tracking states). Accepts a raw RGBA `Frame` or any
+ * browser image/video/canvas/bitmap source and scales drawable inputs to `analysisWidth`.
+ */
+export declare function recognizeImage(loaded: Pick<LoadedRelease, "release" | "pipeline">, source: RecognizeImageSource, options?: RecognizeImageOptions): Promise<FrameEvidenceV1>;
 /** The loaders of a geometric stage's three parts. */
 export interface GeometricLoaders {
     loadIndex(manifestUrl: string, opts: {

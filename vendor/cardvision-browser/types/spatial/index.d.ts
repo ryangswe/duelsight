@@ -3,6 +3,14 @@ export declare const SPATIAL_FORMAT_VERSION = 1;
 export declare const SPATIAL_FORMAT_VERSION_V2 = 2;
 export declare const SPATIAL_KIND = "spatial-index";
 export declare const DEFAULT_Q2_THRESHOLD = 0.14;
+/** Pre-allocation bounds preventing untrusted spatial headers from triggering huge allocations. */
+export declare const MAX_SPATIAL_HEADER_BYTES: number;
+export declare const MAX_SPATIAL_CARDS = 250000;
+export declare const MAX_SPATIAL_SCALES = 8;
+export declare const MAX_SPATIAL_GRID_SIDE = 64;
+export declare const MAX_SPATIAL_CHANNELS = 4096;
+export declare const MAX_SPATIAL_STRIDE: number;
+export declare const MAX_SPATIAL_TOTAL_BYTES: number;
 export type SpatialBits = 1 | 2 | 8;
 export interface SpatialScale {
     readonly gridH: number;

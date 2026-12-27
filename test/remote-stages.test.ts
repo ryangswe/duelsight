@@ -23,8 +23,8 @@ import { validateSettings } from "../src/settings/schema.js";
 const sha = (body: string) => createHash("sha256").update(body).digest("hex");
 
 describe("DuelSight v0.20.0 dual-tier WebGPU & lazy Range spatial readiness", () => {
-  it("keeps geometricStage off and enables zero-OpenCV spatialStage", () => {
-    expect(productConfig(false).capabilities).toEqual({ geometricStage: false, spatialStage: true });
+  it("keeps geometricStage off and enables zero-OpenCV spatialStage and focusOnly", () => {
+    expect(productConfig(false).capabilities).toEqual({ geometricStage: false, spatialStage: true, focusOnly: true });
   });
 
   it("probes WebGPU safely (including timeout and throwing getters) and checks hasWebGpuPointer", async () => {

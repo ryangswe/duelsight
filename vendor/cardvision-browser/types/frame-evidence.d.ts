@@ -50,8 +50,14 @@ export interface EvidenceTrackV1 {
     readonly occlusionReasons: readonly string[];
     readonly detIndex: number | null;
 }
+export interface FrameEvidenceMeta {
+    readonly releaseId?: string;
+    readonly recognizerId?: string;
+}
 export interface FrameEvidenceV1 {
     readonly schemaVersion: typeof FRAME_EVIDENCE_SCHEMA_VERSION;
+    readonly releaseId?: string;
+    readonly recognizerId?: string;
     readonly frame: StageSize;
     readonly tSec: number;
     readonly discontinuity: boolean;
@@ -61,4 +67,4 @@ export interface FrameEvidenceV1 {
     readonly timings: FrameAnalysis["timings"];
 }
 /** Adapt one `FrameAnalysis` (and optional `BoardStepResult`) into the canonical `FrameEvidenceV1` contract. */
-export declare function toFrameEvidence(analysis: FrameAnalysis, tSec: number, boardStep?: BoardStepResult | null): FrameEvidenceV1;
+export declare function toFrameEvidence(analysis: FrameAnalysis, tSec: number, boardStep?: BoardStepResult | null, meta?: FrameEvidenceMeta): FrameEvidenceV1;

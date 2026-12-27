@@ -8,6 +8,30 @@ follow in the cardvision toolkit's hover spec (`vendor/cardvision-browser/hover-
 
 ## [Unreleased]
 
+## [0.10.1] - 2026-12-26
+
+### Fixed
+
+- **Faster hovers on crowded boards:** card recognition now runs only on the card under the pointer
+  (and any overlapping boxes) instead of every face-up card on the board, and skips re-running the
+  detector when the picture has not changed (`capabilities.focusOnly: true`). This keeps hover
+  responsiveness fast on dense 8+ card boards with WebGPU spatial refinement.
+- **Straight outlines on upright cards:** small corner-regression tilts under 6° from quad
+  detectors snap to an upright box for the drawn highlight and hit test, while genuinely angled
+  cards keep their tilted outline (and card recognition still warps the exact 4-corner quad).
+- **Single hover update under "Keep the card I'm pointing at":** when the card at a spot changes
+  rapidly while the previous card is held, moving the pointer off and back once now updates to the
+  new card as soon as the fresh analysis arrives instead of locking onto a stale cached card from
+  earlier in the video (S-W4).
+
+### For maintainers
+
+- The vendored browser runtime and shared hover host move to cardvision 0.22.0 at commit
+  `1a518de067ab` (`--no-opencv`), picking up `QUAD_OUTLINE_MIN_TILT = 6` in `recognition.ts` and
+  provisional reading holds on stale cached frames in `session-core.ts`.
+- `PRIVACY.md` and `cdn/config.json` were synced ahead of this release to document and point at the
+  live dual-tier WebGPU release (`d0e5deadff88f2a0` with lazy HTTP Range `spatial.bin`).
+
 ## [0.10.0] - 2026-12-26
 
 The recognition runtime and shared hover host move to cardvision 0.20.0 (commit `d359b8eaa7ad`,

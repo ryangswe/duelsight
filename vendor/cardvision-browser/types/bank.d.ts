@@ -2,6 +2,11 @@ import { type PreprocessingId } from "./preprocess.js";
 export declare const BANK_KIND = "embedding-bank";
 /** The binary bank format version this runtime reads. */
 export declare const BANK_BINARY_VERSION = 1;
+/** Pre-allocation bounds preventing untrusted bank headers from triggering huge allocations. */
+export declare const MAX_BANK_HEADER_BYTES: number;
+export declare const MAX_BANK_DIM = 4096;
+export declare const MAX_BANK_ENTRIES = 250000;
+export declare const MAX_BANK_PAYLOAD_BYTES: number;
 /** A parsed bank: row `i` of `matrix` (`dim` values, unit length) belongs to `ids[i]`. */
 export interface EmbeddingBank {
     ids: string[];

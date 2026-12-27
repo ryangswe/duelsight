@@ -7,6 +7,7 @@ export { DEFAULT_LETTERBOX, letterboxBgr, letterboxGeometry, type LetterboxSetti
 export { type BatchEmbedder, Embedder, type EmbedderSettings, PATCH_TOKENS_OUTPUT_NAME, SPATIAL_OUTPUT_NAME, type SpatialBatchResult, } from "./embedder.js";
 export { computeCardQuad, pointInConvexQuad, resolveHoveredCard } from "./hover-geometry.js";
 export { HOVER_SELECTIONS, hoverOrder, resolveHover, selectHoverLayer } from "./hover-layer.js";
+export { clampPackAccept, PACK_ACCEPT_BOUNDS, PACK_LIMITS, PACK_SCHEMA_VERSION, UNIVERSAL_MODEL_PROFILE, validatePackHttpsUrl, validatePackLocalPath, } from "./pack.js";
 export { parseIdentityGroups } from "./identity.js";
 export { boxAverageRgb, PREPROCESSING, type PreprocessingContract, rotateTensor90, toContractTensor } from "./preprocess.js";
 export { ACCEPTED_NMS_IOU, chooseLook, cropRgba, focusGroup, lookAccepted, recognizeFrame, type RecognizeSubsetOptions, type ScoredFrame, type ScoredProposal, type TiltedRun, tiltedOrder, } from "./recognition.js";
