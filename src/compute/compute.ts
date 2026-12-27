@@ -33,7 +33,7 @@ import {
   type RemoteReleaseChoice,
 } from "../../vendor/cardvision-browser/remote-release.js";
 import type { FrameAnalysis } from "../../vendor/cardvision-browser/cardvision.js";
-import { createSettingsCore, startHostCompute, type WorkerLike } from "../../vendor/cardvision-browser/host-compute.js";
+import { createSettingsCore, startPushHostCompute, type WorkerLike } from "../../vendor/cardvision-browser/host-compute.js";
 // The key the settings are kept under, from the host's settings core. compute.js already has that
 // core inside host-compute.js, which does not export the key; a type-only import keeps
 // host-settings.js out of this bundle, and the type keeps the value the host's.
@@ -48,8 +48,6 @@ import type { CardTable } from "../tooltip/card-data.js";
 const LAST_GOOD_KEY: typeof HOST_LAST_GOOD_KEY = "settings.lastGood";
 
 declare const __DEV__: boolean;
-// Null except in a dev build made with --idle-unload-ms.
-declare const __IDLE_UNLOAD_MS__: number | null;
 
 // Dev builds only: per-frame figures for the smoke check.
 const frames: Array<Record<string, number | null>> = [];
@@ -115,14 +113,16 @@ void (async () => {
     if (area === "local" && LAST_GOOD_KEY in changes) prefetcher.settingsChanged();
   });
 
-  const host = await startHostCompute({
+  const host = startPushHostCompute({
     config: productConfig(__DEV__),
     win: window,
-    storage: chrome.storage.local,
+    runtime: {
+      ownExtensionId: chrome.runtime.id,
+      addListener: (fn) => chrome.runtime.onMessage.addListener(fn),
+      removeListener: (fn) => chrome.runtime.onMessage.removeListener(fn),
+    },
     createWorker: () => new Worker(workerUrl, { type: "module" }) as unknown as WorkerLike,
     loadRequest: () => loadRequest,
-    now: () => performance.now(),
-    ...(__IDLE_UNLOAD_MS__ !== null ? { devIdleUnloadMs: __IDLE_UNLOAD_MS__ } : {}),
     release: {
       // A build with no settings address never fetches anything: the bundled release only.
       ...(settingsUrl !== null
@@ -226,12 +226,7 @@ void (async () => {
       },
     },
   });
-  if (!host) {
-    facts.close();
-    return;
-  }
-  const { frame } = host;
-  releaseTable = () => (frame.release.source === "remote" ? frame.release.table : null);
+  releaseTable = () => (host.release.source === "remote" ? host.release.table : null);
 
   // A tooltip frame that lacks a card's facts asks for them on the channel (one made again, or a
   // card that arrived before its facts); the frame whose release it is answers.
@@ -240,25 +235,24 @@ void (async () => {
     const answer = want ? channel.factsFor(want.releaseId, want.cardId) : null;
     if (answer) facts.postMessage(answer);
   };
-  // The host stops the session and its driver tick on pagehide; the channel is DuelSight's.
+  // The host stops the session on pagehide; the channel is DuelSight's.
   addEventListener("pagehide", () => facts.close());
 
   if (__DEV__) {
     // Dev builds only: what the smoke check and the hover browser test read (test/smoke/smoke.mjs).
     (window as unknown as { __duelsightDebug: () => unknown }).__duelsightDebug = () => {
-      const status = frame.core?.status() ?? null;
+      const status = host.status();
       return {
-        // `idle`: the worker ended for idleness (the frame is about to be removed).
-        state: frame.state === "idle" ? "idle" : (status?.state ?? "loading"),
-        error: status?.error ?? null,
-        backend: status?.backend ?? null,
-        analyzed: status?.frames ?? 0,
-        lastFrameError: status?.lastFrameError ?? null,
-        lastWorkerMs: status?.lastWorkerMs ?? null,
-        restarts: frame.restarts,
-        stopped: frame.stopped,
-        release: { source: frame.release.source, id: frame.release.id, reason: frame.release.reason, decision: lastDecision },
-        spatial: status?.spatial ?? null,
+        state: status.state,
+        error: status.error,
+        backend: status.backend,
+        analyzed: status.frames,
+        lastFrameError: status.lastFrameError,
+        lastWorkerMs: status.lastWorkerMs,
+        restarts: 0,
+        stopped: status.stopped,
+        release: { source: host.release.source, id: host.release.id, reason: host.release.reason, decision: lastDecision },
+        spatial: status.spatial,
         spatialBytes,
         spatialReason,
         frames,

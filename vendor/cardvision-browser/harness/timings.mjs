@@ -24,6 +24,7 @@ export function timingsOf(counts) {
   };
   put("artVisibleMs", counts.namedCard?.artVisibleMs);
   for (const [slot, ms] of Object.entries(counts.pausedMs ?? {})) put(`paused${slot}Ms`, ms);
+  for (const [slot, ms] of Object.entries(counts.playingMs ?? {})) put(`playing${slot}Ms`, ms);
   put("arrivalMs", counts.arrival?.ms);
   put("secondTabMs", counts.secondTab?.artVisibleMs);
   put("cachedReloadMs", counts.cachedReload?.artVisibleMs);

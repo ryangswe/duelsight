@@ -201,6 +201,7 @@ export declare class PushHoverController {
     private lastAnsweredFrameId;
     private lastAnsweredPoint;
     private inFlightPoint;
+    private inFlightStaleCache;
     private currentFrameId;
     private pendingAmbient;
     private pointer;
@@ -212,6 +213,8 @@ export declare class PushHoverController {
     get state(): PushControllerState;
     /** Switch hold mode (e.g. when `keepCard` changes in storage) without restarting the worker. */
     setHold(mode: PushHoldMode): void;
+    /** Preload the worker ahead of the first pointer move (e.g. when a video starts playing, S-A1/S-A7). */
+    preload(): void;
     /** Called from trusted pointermove / pointerdown inside the video picture. Untrusted events are ignored. */
     onPointer(ev: {
         isTrusted: boolean;

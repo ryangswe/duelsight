@@ -6,11 +6,11 @@
 const isObject = (v) => typeof v === "object" && v !== null && !Array.isArray(v);
 const isString = (v) => typeof v === "string" && v.length > 0;
 const isNumber = (v) => typeof v === "number" && Number.isFinite(v) && v > 0;
-/** The time limits a product module may set, in ms, and their defaults. A paused picture's card is
- *  "at once": 1000 ms, where the products' CI shows it in 250 to 370 ms. A card that arrives
- *  under a resting pointer waits for the next look of the 2 s empty-spot cadence (S-C14), then a
- *  look and its picture: 3000 ms. */
-export const LIMIT_DEFAULTS = { pausedMs: 1000, arrivalMs: 3000 };
+/** The time limits a product module may set, in ms, and their defaults. A paused or playing
+ *  picture's card sweep is "at once": 1000 ms, where the products' CI shows it in 200 to 370 ms.
+ *  A card that arrives under a resting pointer waits for the next look of the 2 s empty-spot
+ *  cadence (S-C14), then a look and its picture: 3000 ms. */
+export const LIMIT_DEFAULTS = { pausedMs: 1000, playingMs: 1000, arrivalMs: 3000 };
 const LIMIT_KEYS = Object.keys(LIMIT_DEFAULTS);
 /** The card slots, in the order the clip draws them: a later slot is laid over an earlier one. */
 export const SLOTS = ["A", "B", "C", "D"];

@@ -44,7 +44,7 @@ check.
 | A card laid on top doesn't replace the one you point at | browser test `covered-kept` | none |
 | Its outline goes while the picture stays | browser test `held-outline-hides` | none |
 | With "Keep the card I'm pointing at" off, the card on top replaces it | browser test `switch-flips` | none |
-| Moving across several cards shows each in turn | browser test `paused-names-each` (on a paused picture, after B: A, then C, each within 1 s) | on a playing video |
+| Moving across several cards shows each in turn | browser tests `paused-names-each` (paused, after B: A then C, each within 1 s) and `playing-names-each` (playing, after B: A then C, each within 1 s) | none |
 | A card laid down under a resting pointer is shown, with no seek | browser test `arrives-under-rest` (within 3 s, with "Keep the card I'm pointing at" on) | none |
 | The outline goes after about 10 s of rest on a playing video | none | yes |
 | A page's own made-up pointer events do nothing | browser test `fake-pointer-ignored`; unit tests in `agent.test.ts` | none |

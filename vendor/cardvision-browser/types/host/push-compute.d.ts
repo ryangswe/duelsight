@@ -1,5 +1,7 @@
 import type { ComputeFrameEnv } from "../compute-frame.js";
 import { hoverAt } from "../hover-at.js";
+import type { SpatialStatus } from "../messages.js";
+import type { ExecutionProvider } from "../providers.js";
 import type { LoadRequest } from "../remote/choose.js";
 import { type ReleaseInEffect, type WorkerLike } from "../worker-session.js";
 import type { ProductConfig } from "./config.js";
@@ -19,10 +21,21 @@ export interface PushHostComputeEnv {
     /** Replaceable for tests; `hoverAt` by default. */
     hoverAt?: typeof hoverAt;
 }
+export interface PushHostComputeStatus {
+    readonly state: "loading" | "ready" | "error" | "stopped";
+    readonly error: string | null;
+    readonly backend: ExecutionProvider | null;
+    readonly frames: number;
+    readonly lastFrameError: string | null;
+    readonly lastWorkerMs: number | null;
+    readonly spatial: Omit<SpatialStatus, "kind"> | null;
+    readonly stopped: boolean;
+}
 export interface PushHostCompute {
     readonly bound: boolean;
     readonly parentOrigin: string | null;
     readonly release: ReleaseInEffect;
+    status(): PushHostComputeStatus;
     stop(): void;
 }
 /**

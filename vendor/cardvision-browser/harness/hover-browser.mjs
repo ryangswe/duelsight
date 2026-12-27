@@ -590,6 +590,21 @@ try {
         await until(async () => (!(await tooltip(page)).visible ? true : null), 2000);
       }
 
+      // A playing video: sweeping across cards names each one within the playing sweep limit (S-C7).
+      // Starts on B while playing at 2 s, then moves straight onto A and then C without pausing.
+      // Catches cadence/relookSpacingMs stalls when moving onto unverified cards on playing video.
+      if (want("playing-names-each")) {
+        await video.seek(page, 2, true);
+        const startB = await hoverCard(page, "B", Math.max(LIMITS.playingMs * 5, 10_000));
+        const ms = {};
+        for (const slot of ["A", "C"]) ms[slot] = (await hoverCard(page, slot, Math.max(LIMITS.playingMs * 5, 10_000)))?.ms ?? null;
+        counts.playingMs = Object.fromEntries(Object.entries(ms).filter(([, v]) => v !== null));
+        const ok = Boolean(startB) && Object.values(ms).every((v) => v !== null && v <= LIMITS.playingMs);
+        record("playing-names-each", ok, { limitMs: LIMITS.playingMs, startBMs: startB?.ms ?? null, ms, ...(ok ? {} : { tooltip: await tooltipState(page), compute: computeState(await computeDebug(page)) }) });
+        await page.mouse.move(off.x, off.y, { steps: 4 });
+        await until(async () => (!(await tooltip(page)).visible ? true : null), 2000);
+      }
+
       // A card that comes under a resting pointer, with no seek (S-C14: a pointer resting on an
       // empty spot is looked at every 2 s). On the playing clip just after C has left, the pointer
       // moves once onto C's empty place and rests, with keep-card on (the default); C comes back

@@ -1039,7 +1039,9 @@
           "target": false
         }
       ],
-      "browser": [],
+      "browser": [
+        "playing-names-each"
+      ],
       "pending": []
     },
     {
