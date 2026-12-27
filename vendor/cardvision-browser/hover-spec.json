@@ -1838,6 +1838,11 @@
           "file": "session-core.test.ts",
           "line": 1364,
           "target": false
+        },
+        {
+          "file": "session-core.test.ts",
+          "line": 3140,
+          "target": false
         }
       ],
       "browser": [

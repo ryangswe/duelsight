@@ -9,6 +9,9 @@ import { type OccluderRegion } from "./spatial/mask.js";
 import { type TiltedRetrySettings } from "./tilt.js";
 /** Among boxes whose look reaches tau, one that overlaps a better one by this much is dropped. */
 export declare const ACCEPTED_NMS_IOU = 0.3;
+/** Quad outlines tilted less than this many degrees snap to axis-aligned for display/hit-test
+ *  (recognition still warps the exact 4-corner quad), avoiding crooked boxes on upright cards. */
+export declare const QUAD_OUTLINE_MIN_TILT = 6;
 /**
  * Cut a fractional box out of a frame. The convention is truncation: each of the four edges is
  * clipped to the frame and then cut down to a whole number, so the left and top edges move in

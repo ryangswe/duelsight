@@ -17,8 +17,10 @@ export function productConfig(dev: boolean) {
     dev,
     frames: { compute: "compute.html", view: "tooltip.html" },
     outline: { edgeColor: OUTLINE_COLOR, glowColor: OUTLINE_GLOW_COLOR },
-    // DuelSight's releases have no OpenCV geometric stage (HOVER-DEVIATIONS.md), but can load
-    // a zero-OpenCV remote spatial stage (`spatial.bin`, lazy HTTP Range on earliest pointer).
-    capabilities: { geometricStage: false, spatialStage: true },
+    // DuelSight's releases have no OpenCV geometric stage (HOVER-DEVIATIONS.md), can load a
+    // zero-OpenCV remote spatial stage (`spatial.bin`, lazy HTTP Range on earliest pointer), and
+    // run pointer-focused recognition (`focusOnly: true` + Tile-MAD static-frame skip) so dense
+    // boards stay responsive without embedding off-pointer cards.
+    capabilities: { geometricStage: false, spatialStage: true, focusOnly: true },
   };
 }

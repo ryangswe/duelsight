@@ -17,7 +17,15 @@ export interface SpatialConfig {
     readonly sources: readonly string[] | null;
 }
 export declare const DEFAULT_SPATIAL_CONFIG: Readonly<Required<SpatialConfig>>;
-/** Parse a spatial settings JSON object into a validated `SpatialConfig`. */
+/**
+ * What `parseSpatialConfig` would ignore or misread in a settings document. An unknown key or a
+ * setting under the wrong parent gets the default instead. `loadSpatial` warns about these and
+ * carries on, so a release that is already live keeps its spatial stage; `cardvision cdn` refuses
+ * to publish them (`spatial_config_problems` in `cardvision/spatial/stage.py`).
+ */
+export declare function spatialConfigProblems(raw: unknown): string[];
+/** Parse a spatial settings JSON object into a validated `SpatialConfig`. Unknown keys are ignored
+ *  here; `spatialConfigProblems` lists them. */
 export declare function parseSpatialConfig(raw: unknown): SpatialConfig;
 export declare class SpatialStage {
     readonly config: SpatialConfig;
