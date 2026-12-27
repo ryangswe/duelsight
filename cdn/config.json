@@ -49,5 +49,25 @@
     "path": "vision/releases/8eaee8a6419c1f27/release.json",
     "sha256": "c97897f7de38f9d938f150ca23ec3f81eac85fbae278167dec118c0fd438802e",
     "minimumExtensionVersion": "0.4.0"
-  }
+  },
+  "releases": [
+    {
+      "id": "d0e5deadff88f2a0",
+      "path": "vision/releases/d0e5deadff88f2a0/release.json",
+      "sha256": "0a4aa7806fbf5451b6484683bc9c0edcade8dfa051f1c50c4dc69f1ae4e2490a",
+      "minimumExtensionVersion": "0.10.0",
+      "requiresWebGpu": true,
+      "spatial": {
+        "path": "vision/releases/d0e5deadff88f2a0/spatial.json",
+        "sha256": "4c072d6d20729645127b3806212d047ac3fd45937834d059cdf4a47665cacd67",
+        "indexSha256": "06a3dd5485b027afeab2eb618a54197453865d0b356f0cd0deb0901490b8aecc"
+      }
+    },
+    {
+      "id": "8eaee8a6419c1f27",
+      "path": "vision/releases/8eaee8a6419c1f27/release.json",
+      "sha256": "c97897f7de38f9d938f150ca23ec3f81eac85fbae278167dec118c0fd438802e",
+      "minimumExtensionVersion": "0.4.0"
+    }
+  ]
 }

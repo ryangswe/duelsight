@@ -31,7 +31,7 @@ describe("validateSettings", () => {
   it.runIf(IS_DUELSIGHT)("accepts DuelSight's bundled default as it ships", () => {
     const { settings, problems } = validateWithHosts(DEFAULT_CONFIG);
     expect(problems).toEqual([]);
-    const { release, localDetails, ...rest } = settings!;
+    const { release, releases, localDetails, ...rest } = settings!;
     // The details files in other languages, once published, are named the same way (details-fr-<sha8>.json).
     for (const [lang, source] of Object.entries(localDetails)) expect(source).toEqual({ path: expect.stringMatching(new RegExp(`^data/details-${lang}-[0-9a-f]{8}\\.json$`)), sha256: expect.stringMatching(/^[0-9a-f]{64}$/) });
     expect(rest).toEqual({
@@ -45,6 +45,15 @@ describe("validateSettings", () => {
       update: null,
       details: { path: expect.stringMatching(/^data\/details-[0-9a-f]{8}\.json$/), sha256: expect.stringMatching(/^[0-9a-f]{64}$/) },
     });
+    if (releases !== undefined) {
+      expect(Array.isArray(releases)).toBe(true);
+      for (const entry of releases as Array<Record<string, unknown>>) {
+        expect(entry.id).toEqual(expect.stringMatching(/^[0-9a-f]{16}$/));
+        expect(entry.path).toBe(`vision/releases/${String(entry.id)}/release.json`);
+        expect(entry.sha256).toEqual(expect.stringMatching(/^[0-9a-f]{64}$/));
+        expect(entry.minimumExtensionVersion).toEqual(expect.stringMatching(/^\d+\.\d+\.\d+$/));
+      }
+    }
     // cdn/config.json mirrors the live one, so it carries the live release pointer (or none): a well-formed one.
     if (release !== null && release !== undefined) {
       const id = (release as { id?: unknown }).id;
