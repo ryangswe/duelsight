@@ -16,5 +16,6 @@
   },
   "pages": ["privacy.html"],
   "art": {"derived": [{"name": "tooltip", "width": 640, "format": "webp", "quality": 75}]},
-  "geometric": false
+  "geometric": false,
+  "spatial": true
 }
