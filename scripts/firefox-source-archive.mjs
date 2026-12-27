@@ -85,7 +85,7 @@ try {
     mkdirSync(dirname(join(rel, path)), { recursive: true });
     copyFileSync(join(releaseDir, path), join(rel, path));
   }
-  writeFileSync(join(top, "build-firefox.sh"), buildScript({ releaseId: release.id, packageZip }));
+  writeFileSync(join(top, "build-firefox.sh"), buildScript({ releaseId: release.id, packageZip, vendor }));
   chmodSync(join(top, "build-firefox.sh"), 0o755);
   writeFileSync(join(top, "README.md"), readme({ commit, version, vendor, releaseId: release.id, packageZip }));
   rmSync(outZip, { force: true });
@@ -97,7 +97,11 @@ console.log(`wrote ${outZip}`);
 console.log(`  ${config.name} ${version} at ${commit.slice(0, 7)}; runtime source at ${vendor.toolkit.commit.slice(0, 7)}; release ${release.id}`);
 console.log("  check it: unzip it into an empty folder, run ./build-firefox.sh, and compare out/ with the package you upload");
 
-function buildScript({ releaseId, packageZip }) {
+function buildScript({ releaseId, packageZip, vendor }) {
+  const runtimeSub = vendor.options?.runtime === "jspi" ? "jspi/" : vendor.options?.runtime === "wasm" ? "wasm/" : "";
+  const alsoWasmCheck = vendor.options?.alsoWasm
+    ? `\ncmp "dist/wasm/worker.js" "$here/duelsight/vendor/cardvision-browser/wasm/worker.js"`
+    : "";
   return `#!/bin/sh
 # SPDX-License-Identifier: Apache-2.0
 # Rebuild the Firefox add-on from this archive. Needs Node 22 or later, npm, zip and cmp.
@@ -108,10 +112,13 @@ echo "1/3 the recognition runtime (cardvision-browser), from source"
 cd "$here/cardvision-browser/browser"
 npm ci
 npm run build
-for f in cardvision.js worker.js remote-release.js compute-session.js page-capture.js host-content.js host-compute.js host-settings.js node/verify-release.mjs node/package-zip.mjs node/realm-check.mjs; do
+for f in cardvision.js worker.js; do
+  cmp "dist/${runtimeSub}$f" "$here/duelsight/vendor/cardvision-browser/$f"
+done${alsoWasmCheck}
+for f in remote-release.js compute-session.js page-capture.js host-content.js host-compute.js host-settings.js node/verify-release.mjs node/package-zip.mjs node/realm-check.mjs; do
   cmp "dist/$f" "$here/duelsight/vendor/cardvision-browser/$f"
 done
-echo "    dist/cardvision.js, worker.js, remote-release.js, compute-session.js, page-capture.js, host-*.js and node/*.mjs are byte for byte the vendored copies"
+echo "    dist/${runtimeSub}{cardvision,worker}.js, dist/wasm/worker.js, remote-release.js, compute-session.js, page-capture.js, host-*.js and node/*.mjs are byte for byte the vendored copies"
 
 echo "2/3 the add-on"
 cd "$here/duelsight"
@@ -127,6 +134,7 @@ echo "    $here/out/${packageZip}"
 }
 
 function readme({ commit, version, vendor, releaseId, packageZip }) {
+  const ffOrt = (vendor.ortWasm ?? vendor.ort).files.map((f) => `\`runtime/${f}\``).join(", ");
   return `# ${config.name} ${version} for Firefox: source for review
 
 This archive rebuilds \`${packageZip}\`, the package uploaded to addons.mozilla.org.
@@ -164,7 +172,7 @@ It does three things:
 | --- | --- |
 | \`background.js\`, \`content.js\`, \`compute.js\`, \`tooltip.js\`, \`popup.js\` | \`duelsight/src/\` (TypeScript), bundled and minified by esbuild (\`duelsight/scripts/build.mjs\`). They include the runtime's shared hover host, built in step 1: \`content.js\` its \`host-content.js\`, \`compute.js\` its \`host-compute.js\` (with \`remote-release.js\`), and \`background.js\`, \`popup.js\` and \`tooltip.js\` its \`host-settings.js\` (\`tooltip.js\` with \`remote-release.js\`). |
 | \`runtime/worker.js\` | the runtime's worker, built from \`cardvision-browser/browser/src/\` by esbuild (step 1). It includes ONNX Runtime Web's JavaScript. |
-| \`runtime/ort-wasm-simd-threaded.jsep.mjs\`, \`.wasm\` | ONNX Runtime Web ${vendor.ort.version} from npm (\`onnxruntime-web\`), unmodified. |
+| ${ffOrt} | ONNX Runtime Web ${vendor.ort.version} from npm (\`onnxruntime-web\`), unmodified. |
 | \`release/\` | the recognition release ${releaseId}: two ONNX models and JSON card data (a card list and reference vectors). Data, not code. |
 | \`data/cards.json\` | card names, made from the release's card list at build time. |
 | \`*.html\`, \`*.css\`, \`icons/\` | \`duelsight/static/\` and \`duelsight/icons/\`, copied. |

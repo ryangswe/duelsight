@@ -167,6 +167,12 @@ export interface ReleaseLoadOptions {
     /** Called once every file the release pins is fetched and its size and SHA-256 checked,
      *  before any is read. Advisory: what it throws is ignored, and the load goes on. */
     onFetched?: () => void;
+    /** True when the caller already holds a verified, compiled detector session for this exact
+     *  release detector ref, so `detector.onnx` bytes need not be fetched or hashed again. */
+    hasCachedDetector?: (release: VisionRelease) => boolean;
+    /** True when the caller already holds a verified, compiled recognizer session for this exact
+     *  release recognizer ref, so `recognizer.onnx` bytes need not be fetched or hashed again. */
+    hasCachedRecognizer?: (release: VisionRelease) => boolean;
 }
 /**
  * Whether a release measured on onnxruntime-web `releaseOrt` may run on `bundledOrt`: the same

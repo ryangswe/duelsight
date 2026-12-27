@@ -8,6 +8,27 @@ follow in the cardvision toolkit's hover spec (`vendor/cardvision-browser/hover-
 
 ## [Unreleased]
 
+## [0.10.3] - 2026-12-27
+
+### Fixed
+
+- **Lower memory usage, faster cold start, and smaller download:** Chrome builds now use ONNX
+  Runtime Web's native WebAssembly JSPI runtime (`ort-wasm-simd-threaded.jspi.wasm`, ~15 MiB,
+  Chrome 137+) and Firefox builds use the plain WebAssembly runtime
+  (`ort-wasm-simd-threaded.wasm`, ~13 MiB, Firefox 148+). Leaving the 27 MiB Asyncify JSEP binary
+  behind eliminates Chromium V8 TurboFan memory growth and background CPU spin across worker
+  restarts, cuts cold-start latency, and shrinks the unpacked runtime by ~12–14 MiB (~3–4 MB
+  smaller packaged download).
+- **Immediate compute-port binding on page load:** the compute frame now attaches its push-port
+  listener synchronously before reading the bundled release metadata, shaving ~200 ms off startup
+  on reloads and new tabs.
+
+### For maintainers
+
+- The vendored browser runtime moves to cardvision 0.22.0 at commit `ef13fcad348f`
+  (`--runtime jspi --also-wasm --no-opencv --no-ort-wasm`). Chrome ships the JSPI worker
+  (`minimum_chrome_version: "137"`), and Firefox ships the companion `wasm/worker.js`.
+
 ## [0.10.2] - 2026-12-27
 
 ### Fixed

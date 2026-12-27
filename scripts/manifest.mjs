@@ -65,7 +65,9 @@ export function buildManifest({ version, dev, store = false, config = loadForkCo
     version,
     description: config.description,
     ...(store ? {} : { key: UNPACKED_PUBLIC_KEY }),
-    minimum_chrome_version: "121",
+    // 137 is the first Chrome with WebAssembly JSPI (`WebAssembly.Suspending`), used by the JSPI
+    // ONNX Runtime Web build (ort-wasm-simd-threaded.jspi.wasm).
+    minimum_chrome_version: "137",
     permissions: ["storage"],
     host_permissions: [...sites, ...imageHostPatterns(config)],
     background: { service_worker: "background.js", type: "module" },

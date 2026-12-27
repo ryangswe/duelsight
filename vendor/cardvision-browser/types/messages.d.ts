@@ -133,6 +133,9 @@ export type WorkerRequest = {
     spatialLazy?: boolean;
     /** False turns the spatial stage watchdog off (default: on). */
     spatialWatchdog?: boolean;
+    /** True permits loading a new release on an already-warm worker, reusing compiled ONNX
+     *  sessions whose SHA-256 and settings match and caching visited remote releases/spatial stages. */
+    reload?: boolean;
 }
 /** Load the geometric stage now, on a release this worker loaded without one (the session's
  *  `geometricLoad: "pointer"`). The fields are those of `load`; the load's `geometricWatchdog`

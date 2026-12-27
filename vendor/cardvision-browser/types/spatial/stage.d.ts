@@ -41,6 +41,18 @@ export declare class SpatialStage {
     applies(sourceType: string | null, accepted: boolean): boolean;
     fusedScore(cosine: number, evidence: number, rawScore?: number): number;
     private hasAnyVisible;
+    private candidatePositions;
+    /**
+     * Prefetch uncached top-K candidate slices for an entire frame in one coalesced parallel batch,
+     * eliminating per-face HTTP Range RTT serialization on multi-card tables.
+     */
+    prefetchCandidates(items: ReadonlyArray<{
+        ranked: ReadonlyArray<{
+            cardId: string;
+            cosine: number;
+        }>;
+        visibilityMask?: Float32Array | Uint8Array | null;
+    }>): Promise<void>;
     /**
      * Async variant of `verifyFeatures` that prefetches any uncached top-K candidate slices from a
      * lazy `SpatialCardStore` (e.g., `LazyRangeSpatialIndex`) before scoring. No extra work for an

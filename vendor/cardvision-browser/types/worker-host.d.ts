@@ -1,5 +1,5 @@
 import { type GeometricStage, GeometricWatchdog } from "./geometric/stage.js";
-import type { LoadedRelease, LoadOptions } from "./load.js";
+import { type LoadedRelease, type LoadOptions } from "./load.js";
 import { type WorkerReply, type WorkerRequest } from "./messages.js";
 import type { SpatialStage } from "./spatial/stage.js";
 /** The pixels of a frame, as the pipeline takes them. */
