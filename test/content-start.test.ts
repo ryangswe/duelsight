@@ -13,7 +13,7 @@ import { OUTLINE_COLOR, OUTLINE_GLOW_COLOR } from "../src/constants.js";
 const calls: string[] = [];
 const started: Array<Record<string, unknown>> = [];
 vi.mock("../vendor/cardvision-browser/host-content.js", () => ({
-  startHostContent: (env: Record<string, unknown>) => {
+  startPushHostContent: (env: Record<string, unknown>) => {
     started.push(env);
     return { relayout: () => void calls.push("relayout"), state: "off", stop: () => undefined };
   },
@@ -50,11 +50,12 @@ async function load(): Promise<{ answer(key: string, data: Record<string, unknow
   };
   (globalThis as Record<string, unknown>).chrome = {
     storage: { local, onChanged: { addListener: (l: (changes: Changes, area: string) => void) => (listener = l), removeListener: () => undefined } },
-    runtime: { getURL: (path: string) => `chrome-extension://x/${path}` },
+    runtime: { getURL: (path: string) => `chrome-extension://x/${path}`, sendMessage: () => Promise.resolve() },
   };
   (globalThis as Record<string, unknown>).window = {};
   (globalThis as Record<string, unknown>).document = {};
   (globalThis as Record<string, unknown>).__DEV__ = false;
+  (globalThis as Record<string, unknown>).__IDLE_UNLOAD_MS__ = null;
   await import("../src/content/index.js");
   await flush();
   const take = (key: string): Pending => {
@@ -95,6 +96,8 @@ describe("the content script's start-up", () => {
     expect(env.config).toMatchObject({ outline: { edgeColor: OUTLINE_COLOR, glowColor: OUTLINE_GLOW_COLOR } });
     expect(env.storage).toBe(chromeStorage.local);
     expect(env.storageChanges).toBe(chromeStorage.onChanged);
+    expect(env.ambientMode).toBe("recognized-idle");
+    expect(typeof env.sendNonce).toBe("function");
     expect((env.extensionUrl as (p: string) => string)("tooltip.html")).toBe("chrome-extension://x/tooltip.html");
     expect((env.view as { look: { title: string } }).look.title).toBe("Card");
   });

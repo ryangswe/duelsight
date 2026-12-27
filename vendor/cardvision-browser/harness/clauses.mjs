@@ -12,6 +12,7 @@ export const CLAUSES = {
   "outline-shows": "S-F1",
   "move-off-clears": "S-W4",
   "paused-names-each": "S-C15",
+  "playing-names-each": "S-C7",
   "arrives-under-rest": "S-C14",
   "covered-kept": "S-W5",
   "held-outline-hides": "S-F4",

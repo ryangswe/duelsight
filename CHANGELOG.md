@@ -8,6 +8,27 @@ follow in the cardvision toolkit's hover spec (`vendor/cardvision-browser/hover-
 
 ## [Unreleased]
 
+## [0.10.2] - 2026-12-27
+
+### Fixed
+
+- **Responsive card-to-card hovers on playing videos:** moves DuelSight onto the toolkit's
+  push-driven hover host (`startPushHostContent` / `startPushHostCompute`), replacing the legacy
+  250 ms polling loop with frame-driven `requestVideoFrameCallback` updates and immediate
+  zero-capture `hover-cached` lookups when switching between cards on a playing or paused video
+  (eliminating the 500–1,000 ms playing-video cadence wait introduced by `focusOnly` on the legacy
+  session host).
+- **Background recognition and art prefetching restored:** enables `ambientMode: "recognized-idle"`
+  so the card under the pointer is recognized first while off-pointer cards fill incrementally in
+  idle slices, keeping crowded 8+ card boards fast while prefetching card artwork ahead of hover.
+
+### For maintainers
+
+- The vendored browser runtime and shared hover host move to cardvision 0.22.0 at commit
+  `0f689eed87df` (`--no-opencv`), adding Push Host v2 hover-spec parity (`preload`, provisional
+  reading hold on stale playing-video `hover-cached`, 5% box wobble hysteresis, `status()`) and the
+  shared `playing-names-each` E2E regression check (`S-C7`) in `hover-browser.mjs`.
+
 ## [0.10.1] - 2026-12-26
 
 ### Fixed
