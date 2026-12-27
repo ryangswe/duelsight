@@ -172,12 +172,16 @@ for (const name of ["compute.html", "tooltip.html", "tooltip.css", "popup.css"])
 const escapeHtml = (t) => t.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 writeFileSync(join(out, "popup.html"), readFileSync(join(root, "static", "popup.html"), "utf-8").replaceAll("{{name}}", escapeHtml(config.name)));
 
-// The runtime's worker, and the one pair of ONNX Runtime files it loads, from beside it. This
-// build has no geometric stage: OpenCV.js (vendor/cardvision-browser/opencv*) is never copied.
+// The runtime's worker, and the one pair of ONNX Runtime files it loads, from beside it. Chrome
+// uses the JSPI WebGPU+WASM build (15 MiB, Chrome 137+); Firefox uses the companion WebAssembly-only
+// build under vendor/cardvision-browser/wasm/ (13 MiB, Firefox 148+, no JSPI required). This build
+// has no geometric stage: OpenCV.js (vendor/cardvision-browser/opencv*) is never copied.
+const workerDir = firefox && vendor.options?.alsoWasm ? join(vendorDir, "wasm") : vendorDir;
+const ortFiles = firefox && vendor.ortWasm ? vendor.ortWasm.files : vendor.ort.files;
 for (const name of ["worker.js", "worker.js.LEGAL.txt"]) {
-  copyFileSync(join(vendorDir, name), join(out, "runtime", name));
+  copyFileSync(join(workerDir, name), join(out, "runtime", name));
 }
-for (const name of vendor.ort.files) copyFileSync(join(ortPkgDir, "dist", name), join(out, "runtime", name));
+for (const name of ortFiles) copyFileSync(join(ortPkgDir, "dist", name), join(out, "runtime", name));
 
 // ------------------------------------------------------------------ 4. the release and card data
 const pinned = [release.detector.path, release.recognizer.path, release.bank.path, release.identity.groups.path, release.catalog.path];

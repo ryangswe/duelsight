@@ -147,6 +147,7 @@ describe("manifest", () => {
   it("asks for storage and nothing else (no unlimited storage: there is no feature index)", () => {
     expect(m.permissions).toEqual(["storage"]);
     expect(m).not.toHaveProperty("optional_permissions");
+    expect(m.minimum_chrome_version).toBe("137");
   });
 
   it("names the config's video sites and image hosts, and nothing else", () => {

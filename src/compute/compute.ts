@@ -75,15 +75,19 @@ const sha256Hex = async (bytes: ArrayBuffer): Promise<string> => {
   return Array.from(new Uint8Array(digest), (b) => b.toString(16).padStart(2, "0")).join("");
 };
 
-void (async () => {
+void (() => {
   const workerUrl = chrome.runtime.getURL(WORKER_PATH);
   const loadRequest = buildLoadRequest(chrome.runtime.getURL(RELEASE_PATH), new URL("./", workerUrl).href);
-  // The bundled release's id, for the log line (a file inside the extension: nothing is fetched),
-  // read before the session starts.
-  const bundledId = await fetch(chrome.runtime.getURL(RELEASE_PATH))
+  // The bundled release's id, for the log line (a file inside the extension: nothing is fetched).
+  // Read in the background so startPushHostCompute attaches its message listener synchronously
+  // before the iframe's `load` event fires.
+  let bundledId = "-";
+  void fetch(chrome.runtime.getURL(RELEASE_PATH))
     .then((r) => r.json() as Promise<{ id?: string }>)
-    .then((doc) => doc.id ?? "-")
-    .catch(() => "-");
+    .then((doc) => {
+      bundledId = doc.id ?? "-";
+    })
+    .catch(() => undefined);
   const facts = new BroadcastChannel(FACTS_CHANNEL);
   const channel = createFactsChannel((message) => facts.postMessage(message));
   let lastDecision: ReleaseDecision | null = null;

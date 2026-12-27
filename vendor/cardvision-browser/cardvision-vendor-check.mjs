@@ -23,9 +23,11 @@
 // (browser/harness/*.mjs and their *.d.mts declarations, vendored under harness/).
 //
 // `runtime` picks the ONNX Runtime the public API and the worker are built on: "all" (the default,
-// dist/: WebGPU and WebAssembly) or "wasm" (dist/wasm/: WebAssembly only, with an ONNX Runtime file
-// about half the size). Either way they are vendored as cardvision.js and worker.js, with the
-// ONNX Runtime files that worker names.
+// dist/: WebGPU and WebAssembly via JSEP), "jspi" (dist/jspi/: native JSPI WebGPU + CPU WebAssembly
+// without Asyncify) or "wasm" (dist/wasm/: WebAssembly only, with an ONNX Runtime file about half
+// the size). Either way they are vendored as cardvision.js and worker.js, with the ONNX Runtime
+// files that worker names. `alsoWasm` adds the companion WebAssembly-only worker (`wasm/worker.js`)
+// beside a non-`wasm` primary runtime for dual-browser products (e.g. Chrome JSPI + Firefox WASM).
 
 import { createHash } from "node:crypto";
 import { cpSync, existsSync, lstatSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, realpathSync, renameSync, rmSync, statSync, writeFileSync } from "node:fs";
@@ -66,7 +68,7 @@ export const NODE_TOOLS = ["node/verify-release.mjs", "node/package-zip.mjs", "n
 /** The runtime files that come from the build of the chosen runtime (`options.runtime`); the rest are the same for both. */
 export const ORT_BUILT = ["cardvision.js", "worker.js", "cardvision.js.LEGAL.txt", "worker.js.LEGAL.txt"];
 /** The runtimes, and where each one's build is in dist/. */
-export const RUNTIME_DIRS = { all: "", wasm: "wasm" };
+export const RUNTIME_DIRS = { all: "", jspi: "jspi", wasm: "wasm" };
 /** Every vendored folder lists these. */
 export const REQUIRED = ["cardvision.js", "worker.js", "compute-session.js", "page-capture.js", "remote-release.js", ...TYPE_SHIMS, "types/index.d.ts", CHECKER, ...LICENSE_FILES];
 /** What a vendored folder lists when its options say `host`. */
@@ -78,9 +80,10 @@ export const sha256 = (bytes) => createHash("sha256").update(bytes).digest("hex"
 const readJson = (path) => JSON.parse(readFileSync(path, "utf-8"));
 const HEX40 = /^[0-9a-f]{40}$/;
 const RUNTIME_SUFFIX = /\.(js|mjs|wasm)$/;
-/** The default runtime's ONNX Runtime files carry WebGPU and have this in their names (onnxruntime-web
- *  1.29); the WebAssembly-only runtime's never do. test/bundle-purity.test.ts checks both builds. */
-const WEBGPU_ORT = /jsep/;
+/** Filename markers that distinguish ONNX Runtime's JSEP, JSPI, and plain WebAssembly builds
+ *  (onnxruntime-web 1.29). test/bundle-purity.test.ts checks all three builds. */
+const JSEP_ORT = /\.jsep\./;
+const JSPI_ORT = /\.jspi\./;
 const SUFFIX_LIKE = /^\.(js|mjs|wasm|json|ts|d\.ts|txt|map)$/;
 
 const CHECKER_TAIL = `
@@ -162,8 +165,9 @@ function lockSummary(lock) {
  * Returns { files: [[folder-relative name, source path or null for the checker]], ort, lock }.
  */
 export function planFiles({ root, dist, options }) {
-  const { opencv, ortWasm, nodeTools, host = false, core = false, harness = false, runtime = "all" } = options;
+  const { opencv, ortWasm, nodeTools, host = false, core = false, harness = false, runtime = "all", alsoWasm = false } = options;
   if (!Object.hasOwn(RUNTIME_DIRS, runtime)) throw new Error(`runtime must be one of ${Object.keys(RUNTIME_DIRS).join(", ")}, not "${runtime}"`);
+  if (alsoWasm && runtime === "wasm") throw new Error('alsoWasm cannot be combined with runtime "wasm" (the WebAssembly-only runtime is already primary)');
   const runtimeDist = join(dist, RUNTIME_DIRS[runtime]);
   if (!existsSync(join(runtimeDist, "worker.js"))) throw new Error(`${join(runtimeDist, "worker.js")} is missing (build the toolkit first: npm run build in browser/)`);
   const files = [];
@@ -219,6 +223,17 @@ export function planFiles({ root, dist, options }) {
   const ortNames = ortFilesOf(runtimeDist);
   if (ortNames.length === 0) throw new Error("the built worker names no ONNX Runtime file");
   if (ortWasm) for (const name of ortNames) need(name, join(runtimeDist, name));
+  let wasmCompanion = null;
+  if (alsoWasm) {
+    const wasmDist = join(dist, RUNTIME_DIRS.wasm);
+    if (!existsSync(join(wasmDist, "worker.js"))) throw new Error(`${join(wasmDist, "worker.js")} is missing (build the toolkit first: npm run build in browser/)`);
+    need("wasm/worker.js", join(wasmDist, "worker.js"));
+    if (existsSync(join(wasmDist, "worker.js.LEGAL.txt"))) need("wasm/worker.js.LEGAL.txt", join(wasmDist, "worker.js.LEGAL.txt"));
+    const wasmOrtNames = ortFilesOf(wasmDist);
+    if (wasmOrtNames.length === 0) throw new Error("the built WebAssembly-only worker names no ONNX Runtime file");
+    if (ortWasm) for (const name of wasmOrtNames) need(`wasm/${name}`, join(wasmDist, name));
+    wasmCompanion = wasmOrtNames;
+  }
   if (nodeTools) for (const name of NODE_TOOLS) need(name, join(dist, name));
   const lockPath = join(root, "browser", "opencv.lock.json");
   const lock = readJson(lockPath);
@@ -228,7 +243,13 @@ export function planFiles({ root, dist, options }) {
   files.push([CHECKER, null]);
   const version = readJson(join(root, "browser", "package.json")).dependencies?.["onnxruntime-web"];
   if (typeof version !== "string") throw new Error("browser/package.json has no onnxruntime-web dependency");
-  return { files, ort: { version, files: ortNames }, lock, lockPath };
+  return {
+    files,
+    ort: { version, files: ortNames },
+    ...(wasmCompanion ? { ortWasm: { version, files: wasmCompanion } } : {}),
+    lock,
+    lockPath,
+  };
 }
 
 const real = (path) => {
@@ -281,7 +302,8 @@ const legacy = (name, planned) =>
  *   opencv     false to leave OpenCV.js out (a product with no geometric stage)
  *   ortWasm    false to leave ONNX Runtime's WebAssembly files out (a product that copies its own);
  *              the manifest names the version and files either way
- *   runtime    "all" (default) or "wasm": the ONNX Runtime the public API and the worker are built on
+ *   runtime    "all" (default), "jspi" or "wasm": the ONNX Runtime the public API and the worker are built on
+ *   alsoWasm   true to also vendor the companion WebAssembly-only worker under wasm/ (for dual-browser products)
  *   nodeTools  true to add dist/node/*.mjs
  *   host       true to add the shared hover host: dist/host-*.js and their declaration shims
  *   harness    true to add browser/harness/*.mjs and *.d.mts under harness/
@@ -290,7 +312,7 @@ const legacy = (name, planned) =>
  *   warn       called with a message for what went wrong but did not stop the run
  *   hooks      test seams: { beforeSwap(stage), betweenRenames() }
  */
-export function vendorInto({ root, dist, into, commit, opencv = true, ortWasm = true, nodeTools = false, host = false, core = false, harness = false, runtime = "all", unmanaged = DEFAULT_UNMANAGED, adopt = false, warn = () => {}, hooks = {} }) {
+export function vendorInto({ root, dist, into, commit, opencv = true, ortWasm = true, nodeTools = false, host = false, core = false, harness = false, runtime = "all", alsoWasm = false, unmanaged = DEFAULT_UNMANAGED, adopt = false, warn = () => {}, hooks = {} }) {
   if (!HEX40.test(commit)) throw new Error(`commit must be a full 40-character SHA, not "${commit}"`);
   const bad = unmanagedProblems(unmanaged);
   if (bad.length > 0) throw new Error(bad.join("; "));
@@ -300,7 +322,7 @@ export function vendorInto({ root, dist, into, commit, opencv = true, ortWasm = 
   if ((!inside.startsWith("..") && !isAbsolute(inside)) || (!around.startsWith("..") && !isAbsolute(around))) throw new Error(`${into} is inside the toolkit checkout (or holds it): vendor into a product's folder`);
   recover(into, warn);
 
-  const options = { opencv, ortWasm, nodeTools, host, ...(core ? { core } : {}), harness, runtime };
+  const options = { opencv, ortWasm, nodeTools, host, ...(core ? { core } : {}), harness, runtime, ...(alsoWasm ? { alsoWasm } : {}) };
   const plan = planFiles({ root, dist, options });
   const names = new Set(plan.files.map(([n]) => n));
   const clash = [...names].filter((n) => isUnmanaged(n, unmanaged));
@@ -366,6 +388,7 @@ export function vendorInto({ root, dist, into, commit, opencv = true, ortWasm = 
       options,
       unmanaged,
       ort: plan.ort,
+      ...(plan.ortWasm ? { ortWasm: plan.ortWasm } : {}),
       opencv: opencv ? { ...lockSummary(plan.lock), lockSha256: sha256(readFileSync(plan.lockPath)) } : null,
       files: Object.fromEntries(Object.entries(files).sort(([a], [b]) => (a < b ? -1 : 1))),
     };
@@ -462,10 +485,11 @@ export function checkVendor(dir, toolkit) {
   // The options, and the ONNX Runtime pin the product must ship.
   const o = m.options;
   if (!o || typeof o.opencv !== "boolean" || typeof o.ortWasm !== "boolean" || typeof o.nodeTools !== "boolean") problems.push(`${MANIFEST} has no options (opencv, ortWasm, nodeTools)`);
-  // host, core and harness came later: a manifest without them reads as false, but one that has them must say true or false.
-  for (const key of ["host", "core", "harness"]) if (o && key in o && typeof o[key] !== "boolean") problems.push(`${MANIFEST} option ${key} is not true or false`);
+  // host, core, harness and alsoWasm came later: a manifest without them reads as false, but one that has them must say true or false.
+  for (const key of ["host", "core", "harness", "alsoWasm"]) if (o && key in o && typeof o[key] !== "boolean") problems.push(`${MANIFEST} option ${key} is not true or false`);
   // runtime came later still: a manifest without it reads as "all".
   if (o && "runtime" in o && !Object.hasOwn(RUNTIME_DIRS, o.runtime)) problems.push(`${MANIFEST} option runtime is not one of ${Object.keys(RUNTIME_DIRS).join(", ")}`);
+  if (o?.alsoWasm === true && o?.runtime === "wasm") problems.push(`${MANIFEST} options combine alsoWasm with runtime "wasm"`);
 
   // The shared hover host: required when the options ask for it, and not there when they do not.
   const hostListed = HOST_FILES.filter((n) => listed.includes(n));
@@ -483,15 +507,42 @@ export function checkVendor(dir, toolkit) {
   const ort = m.ort;
   if (!ort || typeof ort.version !== "string" || ort.version === "" || !Array.isArray(ort.files) || ort.files.length === 0) problems.push(`${MANIFEST} has no ort pin (version and files)`);
   else if (o?.ortWasm) for (const n of ort.files) if (!listed.includes(n)) problems.push(`ONNX Runtime file ${n} is not listed in ${MANIFEST}`);
-  // The pin names what the worker in this folder loads; with the WebAssembly-only runtime, never the default's WebGPU file.
+  // The pin names what the worker in this folder loads, and matches the chosen runtime.
   // (A worker.js that differs from its recorded hash is reported above, once.)
   const workerIntact = listed.includes("worker.js") && present.includes("worker.js") && sha256(readFileSync(join(dir, "worker.js"))) === m.files["worker.js"].sha256;
   if (ort && Array.isArray(ort.files) && workerIntact) {
     const named = ortFilesOf(dir);
     if (JSON.stringify(named) !== JSON.stringify([...ort.files].sort())) problems.push(`worker.js names the ONNX Runtime files ${named.join(", ") || "(none)"}, but the ort pin in ${MANIFEST} names ${ort.files.join(", ")}`);
-    const webgpu = named.filter((n) => WEBGPU_ORT.test(n));
-    if (o?.runtime === "wasm" && webgpu.length > 0) problems.push(`${MANIFEST} options say the WebAssembly-only runtime, but worker.js loads ${webgpu.join(", ")}`);
-    if ((o?.runtime ?? "all") === "all" && named.length > 0 && webgpu.length === 0) problems.push(`${MANIFEST} options say the default runtime, but worker.js loads only ${named.join(", ")} (the WebAssembly-only build?)`);
+    const jsep = named.filter((n) => JSEP_ORT.test(n));
+    const jspi = named.filter((n) => JSPI_ORT.test(n));
+    const rt = o?.runtime ?? "all";
+    if (rt === "wasm" && (jsep.length > 0 || jspi.length > 0)) problems.push(`${MANIFEST} options say the WebAssembly-only runtime, but worker.js loads ${[...jsep, ...jspi].join(", ")}`);
+    if (rt === "jspi" && (jspi.length === 0 || jsep.length > 0)) problems.push(`${MANIFEST} options say the JSPI runtime, but worker.js loads ${named.join(", ") || "(none)"}`);
+    if (rt === "all" && named.length > 0 && jspi.length > 0) problems.push(`${MANIFEST} options say the default runtime, but worker.js loads ${jspi.join(", ")} (the JSPI build?)`);
+    else if (rt === "all" && named.length > 0 && jsep.length === 0) problems.push(`${MANIFEST} options say the default runtime, but worker.js loads only ${named.join(", ")} (the WebAssembly-only build?)`);
+  }
+  // Companion WebAssembly-only worker under wasm/, when options.alsoWasm is set.
+  const wasmListed = listed.filter((n) => n.startsWith("wasm/"));
+  if (o?.alsoWasm === true) {
+    if (!listed.includes("wasm/worker.js")) problems.push(`wasm/worker.js is not listed in ${MANIFEST} (its options say alsoWasm is vendored)`);
+    const ow = m.ortWasm;
+    if (!ow || typeof ow.version !== "string" || ow.version === "" || !Array.isArray(ow.files) || ow.files.length === 0) {
+      problems.push(`${MANIFEST} has no ortWasm pin (version and files)`);
+    } else {
+      if (ort && ow.version !== ort.version) problems.push(`${MANIFEST} ortWasm version (${ow.version}) differs from ort version (${ort.version})`);
+      if (o?.ortWasm) for (const n of ow.files) if (!listed.includes(`wasm/${n}`)) problems.push(`ONNX Runtime file wasm/${n} is not listed in ${MANIFEST}`);
+      const wasmWorkerIntact = listed.includes("wasm/worker.js") && present.includes("wasm/worker.js") && sha256(readFileSync(join(dir, "wasm/worker.js"))) === m.files["wasm/worker.js"].sha256;
+      if (wasmWorkerIntact) {
+        const named = ortFilesOf(join(dir, "wasm"));
+        if (JSON.stringify(named) !== JSON.stringify([...ow.files].sort())) {
+          problems.push(`wasm/worker.js names the ONNX Runtime files ${named.join(", ") || "(none)"}, but the ortWasm pin in ${MANIFEST} names ${ow.files.join(", ")}`);
+        }
+        const bad = named.filter((n) => JSEP_ORT.test(n) || JSPI_ORT.test(n));
+        if (bad.length > 0) problems.push(`wasm/worker.js must load the WebAssembly-only runtime, but loads ${bad.join(", ")}`);
+      }
+    }
+  } else if (wasmListed.length > 0 || "ortWasm" in m) {
+    problems.push(`companion wasm/ files or ortWasm pin are present but ${MANIFEST} options do not set alsoWasm`);
   }
 
   // OpenCV: required when an OpenCV file is listed; the files against the lock recorded for this commit.
@@ -528,6 +579,7 @@ export function checkVendor(dir, toolkit) {
       for (const n of expected) if (!listed.includes(n)) problems.push(`${n} is in the build of commit ${short} for these options but not in ${MANIFEST}`);
       for (const n of listed) if (!expected.includes(n)) problems.push(`${n} is in ${MANIFEST} but not in the build of commit ${short} for these options`);
       if (JSON.stringify(plan.ort) !== JSON.stringify(ort)) problems.push(`the ONNX Runtime pin in ${MANIFEST} differs from the build of commit ${short}`);
+      if (JSON.stringify(plan.ortWasm ?? null) !== JSON.stringify(m.ortWasm ?? null)) problems.push(`the companion WebAssembly-only ONNX Runtime pin in ${MANIFEST} differs from the build of commit ${short}`);
       if (toolkitVersion(toolkit.root) !== m.toolkit.version) problems.push(`the toolkit version in ${MANIFEST} differs from the checkout's`);
       for (const [n, source] of plan.files) {
         if (!present.includes(n)) continue;

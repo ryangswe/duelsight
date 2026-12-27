@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "toolkit": {
     "version": "0.22.0",
-    "commit": "0f689eed87df432e9e827579ef3200499ebd381a"
+    "commit": "ef13fcad348fb53d78381be158a6646ba912175a"
   },
   "options": {
     "opencv": false,
@@ -10,14 +10,22 @@
     "nodeTools": true,
     "host": true,
     "harness": true,
-    "runtime": "all"
+    "runtime": "jspi",
+    "alsoWasm": true
   },
   "unmanaged": [],
   "ort": {
     "version": "1.29.0",
     "files": [
-      "ort-wasm-simd-threaded.jsep.mjs",
-      "ort-wasm-simd-threaded.jsep.wasm"
+      "ort-wasm-simd-threaded.jspi.mjs",
+      "ort-wasm-simd-threaded.jspi.wasm"
+    ]
+  },
+  "ortWasm": {
+    "version": "1.29.0",
+    "files": [
+      "ort-wasm-simd-threaded.mjs",
+      "ort-wasm-simd-threaded.wasm"
     ]
   },
   "opencv": null,
@@ -35,28 +43,28 @@
       "sha256": "cfbdc043ced58e5cb4788f9ae64c96f8af569f339a270085469b281ccf8fae86"
     },
     "cardvision-vendor-check.mjs": {
-      "bytes": 32806,
-      "sha256": "5b52af265f9c52b818fd7f7efa5f27cde1bfc77fdc5fa431920fceeea0243ea2"
+      "bytes": 36908,
+      "sha256": "9c5f83c834c6287d37a4979f30828ee1df745daa17ef5ff1361898287fc1dbb5"
     },
     "cardvision.d.ts": {
       "bytes": 108,
       "sha256": "efd03a2b1b82f1bec947e1b87e4427480260f9ca580557b8660608a36a6cae97"
     },
     "cardvision.js": {
-      "bytes": 1131613,
-      "sha256": "b0ce7195759a906366f787163a33f3c731235a2068cd6170e76b993b2e5eb254"
+      "bytes": 388457,
+      "sha256": "b7822c7a9844a972377beeaded8a32f17a1af32d5b2c026232ab511b54284853"
     },
     "cardvision.js.LEGAL.txt": {
-      "bytes": 3345,
-      "sha256": "6fe89cbfc52fa214e886231f230f3a3ea9cceee0704bb5f00a98d185ccf6c04a"
+      "bytes": 218,
+      "sha256": "53141facac3e931593175e5c5f573aef1406ee45736da6e80f97ec99734b078f"
     },
     "compute-session.d.ts": {
       "bytes": 123,
       "sha256": "d03428dab77a136bd86512276724526798b5d402c92646899255a1e91bf97cf1"
     },
     "compute-session.js": {
-      "bytes": 62502,
-      "sha256": "8ccffde6d90faa558961c8ab6eff4339d63fbb2c6320269fd63b05ae0e77b82a"
+      "bytes": 62599,
+      "sha256": "ca3b0cf0c5af0cc8ed0a6b900587ff1c2bddd66f99311b03834e3df2414f98e6"
     },
     "harness/clauses.d.mts": {
       "bytes": 152,
@@ -131,8 +139,8 @@
       "sha256": "1dd1b4249a0a9d28476e5570cd3b5c479f4041b73723ccfce49c72b276f997eb"
     },
     "host-compute.js": {
-      "bytes": 78976,
-      "sha256": "941828a7541d56323ac0f329bd35fa530ae737a7f8bad584ea0b93f7cbbe7bec"
+      "bytes": 79073,
+      "sha256": "0a06820b01310be5dc68eca9f895f1c9f39f7e32762e159882d3ddf569604615"
     },
     "host-content.d.ts": {
       "bytes": 123,
@@ -423,16 +431,20 @@
       "sha256": "b7aefbddfcddf63599e4b732bb3272f475f6b87d7fb2ff9f73c390f2286bc247"
     },
     "types/load.d.ts": {
-      "bytes": 10243,
-      "sha256": "c224ba5cb283a03eab8a59f74d1ffaf14376fb78b1fd411258b8c5e8378a34ce"
+      "bytes": 10989,
+      "sha256": "30277e0f38c335df86aba99395859b97166af7cd661235ebf66e351778b8c9e6"
     },
     "types/messages.d.ts": {
-      "bytes": 13800,
-      "sha256": "f52af1cd9f210fb14d8080f14326af667397750cd21d87bde6a1860c3f67e4f2"
+      "bytes": 14019,
+      "sha256": "c69381fbe8b0cceb2338edce39e58d61e6b8d8f840a66c08173ab1907eb58434"
     },
     "types/mismatch-monitor.d.ts": {
       "bytes": 2172,
       "sha256": "d749171c6103eaa8530243d90ea15fcce34b163ba69d66e3ed8e03636408477c"
+    },
+    "types/ort-wasm-files-jspi.d.ts": {
+      "bytes": 150,
+      "sha256": "ebf5f116c60fd0e2a00be51e79a6b476308cb96b9005fd98f0eb79e676dab982"
     },
     "types/ort-wasm-files-wasm.d.ts": {
       "bytes": 140,
@@ -483,8 +495,8 @@
       "sha256": "336cf54bf3c8e582f778f5f7742d0b46cef046ca1f8c2ffada7dc2b4c4298c8b"
     },
     "types/release.d.ts": {
-      "bytes": 10396,
-      "sha256": "e4ab80b98746eecdf27a8c3ad7d77c870c44719c76a6821ea4364a6f7926dfa8"
+      "bytes": 10908,
+      "sha256": "e0efcfce5cbb7b48b04e96b505b4101765f06ae3c46db5426752d288219dd2c1"
     },
     "types/remote/card-table.d.ts": {
       "bytes": 347,
@@ -535,8 +547,8 @@
       "sha256": "d35af0c1fd903219ae0aa913421455d03c0745064082e820b65ea17598f5de82"
     },
     "types/session.d.ts": {
-      "bytes": 9133,
-      "sha256": "daff3bddffba8015925eea14f227be3efcd8ff4faaeafd271f204f769ecf16cd"
+      "bytes": 9460,
+      "sha256": "638e280a047477ec1c8f46911498c78e0a4ef27b5022f1be6d38d1fb5f588e15"
     },
     "types/spatial/index.d.ts": {
       "bytes": 5250,
@@ -551,8 +563,8 @@
       "sha256": "3d5e9bf25810cb9b93e4420d559df409d5c0ad54f4af1d20efc730930b03cc01"
     },
     "types/spatial/stage.d.ts": {
-      "bytes": 3250,
-      "sha256": "8096fdc969a80be2a7694ae271b18dcb440c27c220afa598554eb3bf408e30f8"
+      "bytes": 3707,
+      "sha256": "5e7b19f418d57c9b5d36f1a4408fe7fba78306efb8f0843124c0b69832221e0c"
     },
     "types/temporal-gate.d.ts": {
       "bytes": 751,
@@ -579,8 +591,8 @@
       "sha256": "9baa67b05c993b58266e808bd42ea2183cec0a6f8b04d88f0c99c2a275cf3b9a"
     },
     "types/worker-host.d.ts": {
-      "bytes": 2629,
-      "sha256": "cc48c0aafe297f18e19798ac3fd36b2a8ce0d2563e0234b246a576fb79a13dd8"
+      "bytes": 2634,
+      "sha256": "c5872d1ef37ad1694ba095bc5493d86e792f777f7751bf0afb99135b9a283ae4"
     },
     "types/worker-session.d.ts": {
       "bytes": 7841,
@@ -590,13 +602,21 @@
       "bytes": 11,
       "sha256": "8e609bb71c20b858c77f0e9f90bb1319db8477b13f9f965f1a1e18524bf50881"
     },
+    "wasm/worker.js": {
+      "bytes": 233151,
+      "sha256": "6214d222540903f7485df6bdb52d685437063fc8c23cf663620f2d8dd294c804"
+    },
+    "wasm/worker.js.LEGAL.txt": {
+      "bytes": 218,
+      "sha256": "181624b5384ab5325a34a4e78f735be18a6eb913fe1fbd7c9c30afaf25c19bdc"
+    },
     "worker.js": {
-      "bytes": 1017097,
-      "sha256": "99f74da694dc6dd86b507dcf88381dfc2a1829604361f82aee191c410a5328f5"
+      "bytes": 274635,
+      "sha256": "f977c9cf3e8b60c5c7bf1e91125bea0fc3c1b3366cee03f7516f1f6d4aba5e9d"
     },
     "worker.js.LEGAL.txt": {
-      "bytes": 3345,
-      "sha256": "6fe89cbfc52fa214e886231f230f3a3ea9cceee0704bb5f00a98d185ccf6c04a"
+      "bytes": 218,
+      "sha256": "53141facac3e931593175e5c5f573aef1406ee45736da6e80f97ec99734b078f"
     }
   }
 }

@@ -5,6 +5,7 @@ import { type AnalysisState } from "./frame-scheduler.js";
 import type { GeometricStatus, ReleaseStatus, SpatialStatus } from "./messages.js";
 import type { AmbientMode, FrameAnalysis } from "./pipeline.js";
 import type { ExecutionProvider } from "./providers.js";
+import { type WorkerLike } from "./worker-session.js";
 export { type ClientBox, pictureBox };
 export { WORKER_RESTARTS } from "./worker-session.js";
 export interface SessionOptions {
@@ -18,6 +19,10 @@ export interface SessionOptions {
     releaseFiles?: Record<string, Blob>;
     /** URL of the worker script (the built `worker.js`). Default: `worker.js` beside this module. */
     workerUrl?: string | URL;
+    /** Optional worker factory (e.g. a shared warm worker pooled across game switches). */
+    createWorker?: () => WorkerLike;
+    /** True asks the worker to reload cleanly in place (reusing compiled ONNX sessions whose SHA-256 matches). */
+    reloadWorker?: boolean;
     /** URL of the folder that holds ONNX Runtime's `.wasm` files. Default: the worker's folder. */
     wasmPaths?: string;
     /** The execution providers to try, in order, in place of the release's own list. */

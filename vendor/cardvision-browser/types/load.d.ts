@@ -5,7 +5,15 @@ import { type GeometricStage, type StageIndex, type StageVoter } from "./geometr
 import { SpatialStage } from "./spatial/stage.js";
 import type { AnalyzeOptions, FrameAnalysis, Pipeline } from "./pipeline.js";
 import type { ExecutionProvider } from "./providers.js";
-import { type CatalogCard, type ReleaseDeps, type VisionRelease } from "./release.js";
+import { type CatalogCard, type ReleaseDeps, type ReleaseDetector, type ReleaseEmbedder, type VisionRelease } from "./release.js";
+/** Reusable compiled ONNX detector/recognizer sessions keyed by exact SHA-256, size, settings,
+ *  and execution provider list. Lets multi-game pages swap banks without recompiling WebGPU graphs. */
+export interface ModelSessionCache {
+    detectors: Map<string, ReleaseDetector>;
+    embedders: Map<string, ReleaseEmbedder>;
+}
+/** Create an empty model session cache for a warm worker or multi-game page. */
+export declare function createModelSessionCache(): ModelSessionCache;
 /** A release could not be loaded. `reason` says why; nothing was loaded. */
 export declare class ReleaseError extends Error {
     readonly reason: string;
@@ -33,6 +41,9 @@ export interface LoadOptions {
      *  Advisory: what it throws is ignored, and the load goes on. A load that fails before the
      *  models are prepared says no "preparing". */
     onProgress?: (progress: LoadProgress) => void;
+    /** Optional worker-local cache of compiled ONNX detector & recognizer sessions. Matching models
+     *  skip both network download and ONNX Runtime session creation/compilation. */
+    modelCache?: ModelSessionCache;
 }
 /** Where a load is, for a caller that shows it: downloading the release's files, whose sizes
  *  add up to `bytes` (null until the release document is read), or preparing the models. */
